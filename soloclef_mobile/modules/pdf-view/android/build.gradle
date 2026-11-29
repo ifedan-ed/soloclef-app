@@ -1,0 +1,22 @@
+// The app's own module (modules/pdf-view) on Android: PdfRenderer pages in a
+// column, opened at a page with the cited passage marked. Linked by Expo's
+// autolinking from modules/. Not run yet: the first native build is P1.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.pdfview'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.pdfview"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation "androidx.core:core-ktx:1.17.0"
+}

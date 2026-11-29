@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PdfViewModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.pdfview.PdfViewModule"]
+  }
+}

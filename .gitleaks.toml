@@ -1,0 +1,16 @@
+# gitleaks' settings for this repository (the public-safety check reads
+# .gitleaks.toml at the root): its default rules, less two things that are
+# not secrets: the API description's sample token (the example JWT of the
+# fastapi-users documentation, for a made-up user, expired in 2019) and the
+# sha256 of openapi.json that the generated contracts start with.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "the API description's sample token and the contracts' source hash"
+# Matched against the whole line: the hash alone looks like any key.
+regexTarget = "line"
+regexes = [
+  '''eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9\.eyJ1c2VyX2lkIjoiOTIyMWZmYzktNjQwZi00MzcyLTg2ZDMtY2U2NDJjYmE1NjAzIiwiYXVkIjoiZmFzdGFwaS11c2VyczphdXRoIiwiZXhwIjoxNTcxNTA0MTkzfQ\.M10bjOe45I5Ncu_uXvOmVV8QxnL-nZfcH96U90JaocI''',
+  '''openapi\.json sha256: [0-9a-f]{64}''',
+]
