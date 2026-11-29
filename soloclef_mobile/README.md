@@ -46,7 +46,14 @@ BENCH=1 npx playwright test -c e2e bench # streaming and scrolling measured in t
 npx expo start              # a dev server (needs a development build for the native modules)
 npm run update:safe -- --dry-run --message "what changed"   # over-the-air update, only to the installed builds it matches (RELEASING.md; EXPO_TOKEN set)
 npm run update:safe -- --message "what changed"             # publish on Expo's machines
+../tools/public-app-mirror/public-mirror.sh [--push]        # the public copy the store builds are made from (github.com/ifedan-ed/soloclef-app)
 ```
+
+Store builds are made with fastlane on GitHub's runners from a public copy
+of the app's code alone (github.com/ifedan-ed/soloclef-app), started by
+ops-ansible's `apps.yml -e apps=soloclef -e kind=store`, uploaded to
+TestFlight and Google Play and each recorded there so `update:safe` targets
+it like an EAS build (RELEASING.md, "Store builds on GitHub").
 
 `npm run api:types` regenerates `src/lib/api/openapi.d.ts` and the run-time
 contracts (`src/lib/api/contracts.gen.ts`, docs/data.md) from
