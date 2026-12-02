@@ -20,6 +20,8 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *.pem
+# The over-the-air update certificate is public and built into the app (app.config.ts).
+!certs/certificate.pem
 
 # Metro
 .metro-health-check*

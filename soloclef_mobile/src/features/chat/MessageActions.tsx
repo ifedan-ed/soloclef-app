@@ -10,9 +10,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, Pressable, View } from "react-native";
 
 import { IconButton } from "../../ui/IconButton";
+import { Text } from "../../ui/Text";
 import { makeStyles } from "../../ui/theme/ThemeProvider";
 import { space } from "../../ui/theme/tokens";
 import { useToast } from "../../ui/Toast";
@@ -45,7 +46,7 @@ export function useCopy(text: string | (() => Promise<string>), said: string): {
   return { copied, copy };
 }
 
-export function AnswerActions({ text, texts, isLast, canRegenerate, canDownload, downloading, onDownload, onSaveToNote, onRegenerate, onDetails, saved, saving }: {
+export function AnswerActions({ text, texts, isLast, canRegenerate, canDownload, downloading, onDownload, onSaveToNote, onRegenerate, onDetails, onSummary, saved, saving }: {
   text: string;
   /** The answer's text parts, in order: what Copy and Select text flatten. */
   texts: readonly string[];
@@ -59,6 +60,8 @@ export function AnswerActions({ text, texts, isLast, canRegenerate, canDownload,
   onSaveToNote: () => void;
   onRegenerate: () => void;
   onDetails: () => void;
+  /** Opens the answer's Summary (its steps); undefined when it took none. */
+  onSummary?: () => void;
   saved: boolean;
   saving: boolean;
 }) {
@@ -75,6 +78,13 @@ export function AnswerActions({ text, texts, isLast, canRegenerate, canDownload,
       <IconButton icon={saved ? "check" : "notes"} label={saved ? "Saved to a note" : "Save to note"} disabled={!has || saving} size={18} onPress={onSaveToNote} testID="answer-save-note" />
       {isLast ? <IconButton icon="refresh" label="Regenerate response" disabled={!canRegenerate} size={18} onPress={onRegenerate} testID="answer-regenerate" /> : null}
       <IconButton icon="ellipsis" label="More: when it was sent, token usage, Revert turn" size={18} onPress={onDetails} testID="answer-more" />
+      {onSummary ? (
+        <Pressable onPress={onSummary} accessibilityRole="button" accessibilityLabel="Summary: the steps this answer took" hitSlop={8} style={st.summary} testID="answer-summary">
+          <Text variant="small" tone="muted">
+            Summary
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -95,4 +105,5 @@ export function QuestionActions({ text, shown, canEdit, onEdit }: { text: string
 const useStyles = makeStyles(() => ({
   row: { flexDirection: "row", alignItems: "center", marginLeft: -space[2] },
   right: { justifyContent: "flex-end", marginLeft: 0, marginRight: -space[2] },
+  summary: { minHeight: 44, justifyContent: "center", paddingHorizontal: space[2] },
 }));

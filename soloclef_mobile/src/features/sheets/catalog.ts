@@ -42,6 +42,7 @@ import { AddMailboxSheet } from "../settings/connectors/AddMailboxSheet";
 import { McpServerSheet } from "../settings/connectors/McpServerSheet";
 import { MailDraftEditSheet } from "../mailDrafts/MailDraftEditSheet";
 import { CitedSourceSheet } from "./CitedSourceSheet";
+import { SummarySheet } from "../chat/timeline/SummarySheet";
 
 const CONTENTS = {
   "sign-out": SignOutSheet,
@@ -79,6 +80,8 @@ const CONTENTS = {
   "note-new": NewNoteSheet,
   "memory-menu": MemoryMenuSheet,
   "message-details": MessageDetailsSheet,
+  // An answer's workings: its steps and thoughts, live while it works (features/chat/timeline/SummarySheet.tsx).
+  "turn-summary": SummarySheet,
   "edit-confirm": EditConfirmSheet,
   "hitl-edit": HitlEditSheet,
   image: ImageSheet,

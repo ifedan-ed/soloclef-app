@@ -1,5 +1,6 @@
-// The app's config is app.json; this adds the one thing that cannot be
-// written there: Firebase's google-services.json for the Android build.
+// The app's config is app.json; this adds what cannot be written there:
+// Firebase's google-services.json for the Android build, and where the app
+// asks for over-the-air updates (the end of this file).
 //
 // Android phones are pushed straight through Google's FCM by the Soloclef
 // server (soloclef_notify/fcm), with no Expo push service in between, and
@@ -39,4 +40,35 @@ export function withGoogleServices(config: ExpoConfig, env: Env): ExpoConfig {
   return { ...config, android: { ...config.android, googleServicesFile: file } };
 }
 
-export default ({ config }: ConfigContext): ExpoConfig => withGoogleServices(config as ExpoConfig, process.env);
+// Over-the-air updates come from Soloclef's own server since 1.2.2 (the
+// API's internal/appupdates; the owner, 2026-12-01: "Please move all app
+// processes off expo"), signed with Soloclef's key: the app refuses an
+// update whose signature does not check against certs/certificate.pem
+// (RELEASING.md, "Over-the-air updates"). The release lanes write the
+// channel into the native config as before; the server needs it.
+//
+// app.json keeps the config the builds up to 1.2.1 were made with (Expo's
+// server, no certificate). EXPO_UPDATES_LINE=1 gives that config back
+// whole, with those builds' store version, and so their fingerprint: only
+// for publishing to them through `eas update` (scripts/safe-update.mjs
+// sets it) until they are replaced. Never set it for a build.
+
+/** The variable that gives back the config of the builds that ask Expo. */
+export const EXPO_LINE_VARIABLE = "EXPO_UPDATES_LINE";
+/** The store version of the last builds that ask Expo: App Store build 7 and Google Play's, 1.2.1. */
+export const EXPO_LINE_VERSION = "1.2.1";
+/** Where every build from 1.2.2 on asks for updates, and the certificate it checks them with. */
+export const OWN_UPDATES = {
+  url: "https://notes.danvics.com/api/v1/app-updates/manifest",
+  codeSigningCertificate: "./certs/certificate.pem",
+  codeSigningMetadata: { keyid: "main", alg: "rsa-v1_5-sha256" as const },
+};
+
+/** The config for the update line the environment names: Soloclef's server, or (EXPO_UPDATES_LINE=1) the old builds' own. */
+export function withUpdatesLine(config: ExpoConfig, env: Env): ExpoConfig {
+  if (env[EXPO_LINE_VARIABLE] === "1") return { ...config, version: EXPO_LINE_VERSION };
+  return { ...config, updates: { ...config.updates, ...OWN_UPDATES } };
+}
+
+export default ({ config }: ConfigContext): ExpoConfig =>
+  withUpdatesLine(withGoogleServices(config as ExpoConfig, process.env), process.env);

@@ -1,9 +1,13 @@
 // An answer's parts in order (plan §2.3 "Steps timeline with a running
-// clock"): the web's InterleavedMessageParts, drawn natively. A trace
-// segment is one line (the step it is on, with its icon, replacing the step
-// before it as the answer works; the turn's clock on the live one) that
-// opens to its steps (icon, title, state) and the model's reasoning
-// (collapsed text) only when tapped, live or reloaded; a body tool is its card; text is
+// clock"): the web's InterleavedMessageParts, drawn natively. While the
+// answer works, a trace segment is one line (the step it is on, replacing
+// the step before it; the turn's clock on the live one); tapping it opens
+// the Summary sheet of the steps (SummarySheet.tsx). Once the answer is done
+// the line goes and the answer stands alone: its workings are in Summary,
+// under the answer (the owner, 2026-12-02: "no need for all those workings and
+// tools calls to show in chat area… just showing progress is enough"; the
+// same as Hearth Copilot). A failed step is never named. A body tool is its
+// card (what the answer made); text is
 // Markdown; an open approval sits after the segment or card it belongs to,
 // and one that matches no card at the end. "Interrupted" is a step still
 // running when the turn is over. The clock ticks on the shared 1 s clock.
@@ -19,21 +23,23 @@ import type { AgentAction } from "../../../lib/chat/actions";
 import { actionForCard, positionInTurn } from "../../../lib/chat/actions";
 import type { ActivityData } from "../../../lib/chat/activities";
 import { isStructuredQuestion, type PendingLike } from "../../../lib/chat/hitl";
-import { answerText, answerTexts, elapsedMs, stepsOf, type ChatMessage, type ContentPart, type ToolCallPart } from "../../../lib/chat/parts";
+import { answerText, answerTexts, type ChatMessage, type ContentPart, type ToolCallPart } from "../../../lib/chat/parts";
 import { settledAnnouncer } from "../../../lib/chat/settledAnnouncer";
 import { answerNumbers } from "../../../lib/render/answerPlain";
 import type { CitationToken } from "../../../lib/render/citations";
-import { buildActivityLookup, buildTurnRenderItems, currentTraceStep, firstToolIndexByActivityId, getTraceLeafKind, hasExpandableTraceDetails, segmentActivities, segmentLabel, type TurnRenderItem } from "../../../lib/chat/timeline";
-import { integrationWords, showsCardInTrace } from "../../../lib/chat/toolWords";
+import { buildActivityLookup, buildTurnRenderItems, currentTraceStep, firstToolIndexByActivityId, segmentActivities, segmentLabel, type TurnRenderItem } from "../../../lib/chat/timeline";
+import { showsCardInTrace } from "../../../lib/chat/toolWords";
 import { formatElapsed, useSecondClock } from "../../../lib/clock/secondClock";
 import { Icon } from "../../../ui/Icon";
 import { Markdown } from "../../../ui/markdown/Markdown";
 import { Text } from "../../../ui/Text";
 import { makeStyles, useTheme } from "../../../ui/theme/ThemeProvider";
-import { radius, space } from "../../../ui/theme/tokens";
+import { space } from "../../../ui/theme/tokens";
 import { ApprovalCard, isOpenApproval } from "../hitl/ApprovalCard";
 import { ToolCard } from "../tools/ToolCard";
-import { REASONING_ICON, stepLook, type StepTone } from "./stepLook";
+import { openSheet } from "../../sheets/catalog";
+import type { LiveMessage } from "./SummarySheet";
+import { stepLook } from "./stepLook";
 
 export type TimelineProps = {
   message: ChatMessage;
@@ -50,52 +56,9 @@ export type TimelineProps = {
   onCitation?: (token: CitationToken) => void;
   /** The text is still being written: the Markdown reads block by block. */
   streaming: boolean;
+  /** The answer as it is now, for the Summary sheet a tap on the working line opens. */
+  live: LiveMessage;
 };
-
-function useToneColor(): (tone: StepTone) => string {
-  const { colors } = useTheme();
-  return (tone) => (tone === "success" ? colors.successText : tone === "danger" ? colors.dangerText : tone === "default" ? colors.fg : colors.mutedFg);
-}
-
-function StepRow({ activity, running }: { activity: ActivityData; running: boolean }) {
-  const st = useStyles();
-  const toneColor = useToneColor();
-  const { status, title, icon, tone } = stepLook(activity, running);
-  const via = integrationWords(activity.integration);
-  const color = toneColor(tone);
-  const state = status === "running" ? "working" : status === "awaiting_approval" ? "waiting for approval" : status.replace("_", " ");
-  return (
-    <View style={st.step} accessible accessibilityLabel={`${title}${via ? `, via ${via}` : ""}, ${state}`} testID="chat-step">
-      <Icon name={icon} size={14} color={color} />
-      <Text variant="small" tone={status === "running" ? "default" : "muted"} numberOfLines={2} style={st.stepTitle}>
-        {title}
-        {via ? <Text variant="caption" tone="muted">{`  ${via}`}</Text> : null}
-      </Text>
-    </View>
-  );
-}
-
-function Reasoning({ text, running }: { text: string; running: boolean }) {
-  const st = useStyles();
-  const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={running ? "Reasoning, being written" : "Reasoning"} aria-expanded={open} style={st.step} testID="chat-thinking">
-        <Icon name="memory" size={14} color={colors.mutedFg} />
-        <Text variant="small" tone="muted">
-          {running ? "Reasoning…" : "Reasoning"}
-        </Text>
-        <Icon name={open ? "back" : "forward"} size={12} color={colors.mutedFg} />
-      </Pressable>
-      {open ? (
-        <Text variant="small" tone="muted" selectable style={st.reasoningText} testID="chat-thinking-text">
-          {text}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
 
 /** Says `text` once the line has stayed on it a moment ("" says nothing): lib/chat/settledAnnouncer.ts. */
 function useStepAnnouncement(text: string) {
@@ -111,56 +74,56 @@ function Clock({ startedAt }: { startedAt: number | null }) {
   return <Text variant="caption" tone="muted" testID="chat-steps-clock">{formatElapsed(startedAt ? now - startedAt : 0)}</Text>;
 }
 
-function Segment({ item, parts, activities, firstIndices, running, startedAt, timing, children }: { item: Extract<TurnRenderItem, { kind: "segment" }>; parts: readonly ContentPart[]; activities: ReadonlyMap<string, ActivityData>; firstIndices: ReadonlyMap<string, number>; running: boolean; startedAt: number | null; timing: ReturnType<typeof stepsOf>; children?: ReactNode }) {
+function Segment({ item, parts, activities, firstIndices, running, startedAt, live, children }: { item: Extract<TurnRenderItem, { kind: "segment" }>; parts: readonly ContentPart[]; activities: ReadonlyMap<string, ActivityData>; firstIndices: ReadonlyMap<string, number>; running: boolean; startedAt: number | null; live: LiveMessage; children?: ReactNode }) {
   const st = useStyles();
   const { colors } = useTheme();
-  const toneColor = useToneColor();
   const steps = segmentActivities(parts, item.indices, activities);
   const hasTrace = item.segmentId !== null;
-  const expandable = hasExpandableTraceDetails({ parts, indices: item.indices, activities, firstActivityIndices: firstIndices });
   const active = hasTrace ? (running && (item.indices.some((i) => parts[i].type === "reasoning" && (parts[i] as { status?: string }).status === "running") || steps.some((a) => a.status === "running"))) || steps.some((a) => a.status === "awaiting_approval") : item.phase === "spellweaving";
   // One line for the whole segment: the step it is on now, each new step replacing the last (lib/chat/timeline.ts
-  // currentTraceStep, the web's rule). The steps are listed only once the line is tapped, live or reloaded.
+  // currentTraceStep, the web's rule). The steps are listed in the Summary sheet the line opens.
   const current = hasTrace ? currentTraceStep({ parts, indices: item.indices, activities, firstActivityIndices: firstIndices, threadRunning: running, isPartRunning: (i) => parts[i].type === "reasoning" && (parts[i] as { status?: string }).status === "running" }) : null;
-  const look = current?.kind === "activity" ? stepLook(current.activity, running) : null;
+  // A failed step is never named on the line (the model tries another way): the line says the phase instead.
+  const look = current?.kind === "activity" && current.activity.status !== "error" ? stepLook(current.activity, running) : null;
   const label = segmentLabel({ hasTrace, active, latestActivityTitle: look?.title, reasoning: current?.kind === "reasoning", phase: item.phase });
-  const lineIcon = current?.kind === "reasoning" ? { name: REASONING_ICON, color: colors.mutedFg } : look ? { name: look.icon, color: toneColor(look.tone) } : null;
   useStepAnnouncement(item.live && running ? label : "");
-  const [open, setOpen] = useState<boolean | null>(null);
-  const shown = open ?? false;
-  // Shown only once the turn is over: the recorded active time (the live clock is the Clock while it runs).
-  const total = timing?.data.timing && timing.data.timing.status !== "running" ? elapsedMs(timing, 0) : null;
+  // Only the live segment of the running answer is drawn; a finished answer has no step line (its steps are in
+  // Summary under it). What a segment still holds for the person, an approval waiting, stays.
+  const working = item.live && running;
+  if (!working) return children ? <View style={st.segment}>{children}</View> : null;
   return (
     <View style={st.segment} testID="chat-steps">
-      <Pressable onPress={() => expandable && setOpen(!shown)} disabled={!expandable} accessibilityRole={expandable ? "button" : undefined} aria-expanded={expandable ? shown : undefined} accessibilityLabel={`${label}${item.live && running ? ", working" : ""}`} style={st.segmentHead} testID="chat-steps-head">
-        {item.live && (running || active) ? <View style={[st.dot, { backgroundColor: colors.brand }]} /> : null}
-        {lineIcon ? (
-          <View testID="chat-steps-icon">
-            <Icon name={lineIcon.name} size={14} color={lineIcon.color} />
-          </View>
-        ) : null}
-        <Text variant="label" tone={active ? "default" : "muted"} numberOfLines={1} style={st.segmentLabel} testID="chat-steps-label">
+      <Pressable onPress={() => openSheet("turn-summary", { source: live })} accessibilityRole="button" accessibilityLabel={`${label}, working. Show the steps`} style={st.segmentHead} testID="chat-steps-head">
+        <WorkingDots color={colors.brand} muted={colors.mutedFg} />
+        <Text variant="label" tone="default" numberOfLines={1} style={st.segmentLabel} testID="chat-steps-label">
           {label}
         </Text>
-        {item.live ? (running ? <Clock startedAt={startedAt} /> : total !== null && total > 0 ? <Text variant="caption" tone="muted" testID="chat-steps-time">{`Worked for ${formatElapsed(total)}`}</Text> : null) : null}
-        {expandable ? <Icon name={shown ? "back" : "forward"} size={14} color={colors.mutedFg} /> : null}
+        <Clock startedAt={startedAt} />
+        <Icon name="forward" size={14} color={colors.mutedFg} />
       </Pressable>
-      {shown && expandable ? (
-        <View style={st.details}>
-          {item.indices.map((index) => {
-            const part = parts[index];
-            const kind = getTraceLeafKind({ part, index, activities, firstActivityIndices: firstIndices });
-            if (kind === "reasoning" && part.type === "reasoning") return <Reasoning key={index} text={part.text} running={part.status === "running" && running} />;
-            if (kind === "activity") {
-              const id = (part as ToolCallPart).metadata?.activityId as string;
-              const activity = activities.get(id);
-              return activity ? <StepRow key={index} activity={activity} running={running} /> : null;
-            }
-            return null;
-          })}
-        </View>
-      ) : null}
       {children}
+    </View>
+  );
+}
+
+/** Three small dots, the moving one in the accent colour (still when the phone asks for less motion). */
+function WorkingDots({ color, muted }: { color: string; muted: string }) {
+  const st = useStyles();
+  const [step, setStep] = useState(0);
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduce, () => {});
+  }, []);
+  useEffect(() => {
+    if (reduce) return;
+    const t = setInterval(() => setStep((s) => (s + 1) % 3), 400);
+    return () => clearInterval(t);
+  }, [reduce]);
+  return (
+    <View style={st.dots} testID="chat-steps-dots">
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[st.dot, { backgroundColor: !reduce && i === step ? color : muted }]} />
+      ))}
     </View>
   );
 }
@@ -183,7 +146,7 @@ function unmatched(pending: readonly PendingLike[], parts: readonly ContentPart[
   return pending.filter((p) => !isStructuredQuestion(p) && !ids.has(p.interruptId) && !p.toolCallIds.some((id) => ids.has(id)));
 }
 
-export const TurnTimeline = memo(function TurnTimeline({ message, running, startedAt, pending, actions, onRevert, onSandboxDownload, onCitation, streaming }: TimelineProps) {
+export const TurnTimeline = memo(function TurnTimeline({ message, running, startedAt, pending, actions, onRevert, onSandboxDownload, onCitation, streaming, live }: TimelineProps) {
   const st = useStyles();
   const parts = message.parts;
   const journal = useMemo(() => buildActivityLookup(parts), [parts]);
@@ -195,7 +158,6 @@ export const TurnTimeline = memo(function TurnTimeline({ message, running, start
   // One numbering for the whole answer, so a chip in its second text goes on from its first (the website's rule),
   // and Copy's [n] and Sources say the same numbers (lib/render/answerPlain.ts).
   const numbers = useMemo(() => answerNumbers(answerTexts(parts)), [parts]);
-  const steps = stepsOf(parts);
   const cards = parts.filter((p): p is ToolCallPart => p.type === "tool-call");
   const approvalCards = (list: PendingLike[]) => list.map((p) => <ApprovalCard key={p.interruptId} pending={p} cards={cards} />);
   return (
@@ -213,7 +175,7 @@ export const TurnTimeline = memo(function TurnTimeline({ message, running, start
             return card ? [card] : [];
           });
           return (
-            <Segment key={item.key} item={item} parts={parts} activities={journal.byId} firstIndices={firstIndices} running={running} startedAt={startedAt} timing={steps}>
+            <Segment key={item.key} item={item} parts={parts} activities={journal.byId} firstIndices={firstIndices} running={running} startedAt={startedAt} live={live}>
               {traceCards.length ? <View style={st.cards}>{traceCards}</View> : null}
               {inSegment.length ? <View style={st.cards}>{approvalCards(inSegment)}</View> : null}
             </Segment>
@@ -251,15 +213,12 @@ export const TurnTimeline = memo(function TurnTimeline({ message, running, start
   );
 });
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles(() => ({
   root: { gap: space[3] },
   segment: { gap: space[2] },
-  segmentHead: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 32 },
-  segmentLabel: { flexShrink: 1 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  details: { paddingLeft: space[1], gap: space[1], borderLeftWidth: 1, borderLeftColor: c.border, marginLeft: 3 },
-  step: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 28, paddingLeft: space[2] },
-  stepTitle: { flex: 1, minWidth: 0 },
-  reasoningText: { paddingLeft: space[6], paddingBottom: space[1], borderRadius: radius.sm },
+  segmentHead: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 36 },
+  segmentLabel: { flex: 1, minWidth: 0 },
+  dots: { flexDirection: "row", gap: 3, alignItems: "center" },
+  dot: { width: 5, height: 5, borderRadius: 3 },
   cards: { gap: space[2] },
 }));

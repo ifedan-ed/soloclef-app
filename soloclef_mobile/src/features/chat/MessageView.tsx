@@ -28,6 +28,7 @@ import { Followups } from "./Followups";
 import { AnswerActions, QuestionActions } from "./MessageActions";
 import { questionPlain } from "./SelectTextSheet";
 import { TurnTimeline } from "./timeline/TurnTimeline";
+import { hasSummary, useLiveMessage } from "./timeline/SummarySheet";
 
 export type MessageViewProps = {
   message: ChatMessage;
@@ -110,6 +111,8 @@ export const MessageView = memo(function MessageView(props: MessageViewProps) {
   const st = useStyles();
   const { colors } = useTheme();
   const { message, running, startedAt, isLastAnswer, isLastQuestion, idle, pending, actions, streaming } = props;
+  // The answer as it is now, for its Summary sheet (live while the sheet is open).
+  const live = useLiveMessage(message, running);
   if (message.role === "user") {
     const text = answerText(message.parts);
     const images = message.parts.flatMap((p) => (p.type === "image" ? [p.image] : []));
@@ -138,12 +141,12 @@ export const MessageView = memo(function MessageView(props: MessageViewProps) {
   const texts = answerTexts(message.parts);
   return (
     <View style={st.answer} testID="chat-answer" accessibilityLabel={running ? "Answer being written" : undefined}>
-      <TurnTimeline message={message} running={running} startedAt={startedAt} pending={pending} actions={actions} onRevert={props.onRevert} onSandboxDownload={props.onSandboxDownload} onCitation={props.onCitation} streaming={streaming} />
+      <TurnTimeline message={message} running={running} startedAt={startedAt} pending={pending} actions={actions} onRevert={props.onRevert} onSandboxDownload={props.onSandboxDownload} onCitation={props.onCitation} streaming={streaming} live={live} />
       {/* An answer waiting on an approval or questions has nothing to copy, save or ask again yet: its row comes once it goes on. */}
       {!running && pending.length === 0 ? (
         <>
           <Timestamp iso={message.createdAt} testID="chat-answer-time" />
-          <AnswerActions text={text} texts={texts} isLast={isLastAnswer} canRegenerate={idle} canDownload={!!message.dbId} downloading={props.downloading} onDownload={() => props.onDownload(message)} onSaveToNote={() => props.onSaveToNote(message)} onRegenerate={props.onRegenerate} onDetails={() => props.onDetails(message)} saved={props.savedNote} saving={props.savingNote} />
+          <AnswerActions text={text} texts={texts} isLast={isLastAnswer} canRegenerate={idle} canDownload={!!message.dbId} downloading={props.downloading} onDownload={() => props.onDownload(message)} onSaveToNote={() => props.onSaveToNote(message)} onRegenerate={props.onRegenerate} onDetails={() => props.onDetails(message)} onSummary={hasSummary(message) ? () => openSheet("turn-summary", { source: live }) : undefined} saved={props.savedNote} saving={props.savingNote} />
           {isLastAnswer && idle ? <Followups scope={props.scope} notebookId={props.notebookId} messageId={message.dbId ? message.id : null} answer={text} enabled={isLastAnswer && idle} onAsk={props.onAsk} /> : null}
         </>
       ) : null}

@@ -44,8 +44,9 @@ npm run sync:web            # copy the website's agent snippets and docs again (
 npm run bench:render -- --hermes <dir>   # the renderer timed in Node and Hermes (docs/rendering.md)
 BENCH=1 npx playwright test -c e2e bench # streaming and scrolling measured in the browser build
 npx expo start              # a dev server (needs a development build for the native modules)
-npm run update:safe -- --dry-run --message "what changed"   # over-the-air update, only to the installed builds it matches (RELEASING.md; EXPO_TOKEN set)
-npm run update:safe -- --message "what changed"             # publish on Expo's machines
+scripts/publish-update.sh --project soloclefgo --key <key> --platform all --message "what changed" [--dry-run]   # over-the-air update to builds from 1.2.2 on, from Soloclef's own server, signed (RELEASING.md)
+npm run update:safe -- --dry-run --message "what changed"   # over-the-air update to the builds up to 1.2.1, which ask Expo (RELEASING.md; EXPO_TOKEN set)
+npm run update:safe -- --message "what changed"             # publish those on Expo's machines
 ../tools/public-app-mirror/public-mirror.sh [--push]        # the public copy the store builds are made from (github.com/ifedan-ed/soloclef-app)
 ```
 

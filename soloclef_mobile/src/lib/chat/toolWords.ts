@@ -174,7 +174,10 @@ export function integrationWords(integration: { source: "native" | "connector" |
 }
 
 /** Tools with a card of their own (the web's TOOLS_BY_NAME, less the header-only ones). */
-export const CARDED_TOOLS: ReadonlySet<string> = new Set(["update_memory", "execute", "execute_code", "verify_artifact", "create_google_drive_file", "delete_google_drive_file", "add_sources"]);
+// Since 2026-12-02 only the Drive files keep a card (Open in Google Drive is a result, not a working): a
+// sandbox run, memory, a verification and the like are steps in Summary only (the owner: "no need for all those
+// workings and tools calls to show in chat area").
+export const CARDED_TOOLS: ReadonlySet<string> = new Set(["create_google_drive_file", "delete_google_drive_file"]);
 
 /**
  * Whether a tool call inside a steps segment also shows a card under the
