@@ -1,6 +1,10 @@
 // The text inside a block: bold, italics, struck, inline code, links, line
-// breaks, inline maths, footnote marks and citation chips, as nested Text
-// (a chip and a drawn formula are views inside the line). A link to the
+// breaks, inline maths, footnote marks and citation chips, as nested Text.
+// In a selectable block on a phone (inNativeBlock: the native text view,
+// ui/ReadingText.tsx) every piece is a run of the one text: a chip is a run
+// of its number with its own tap, a drawn formula a picture in the line
+// (ReadingPicture). Elsewhere (the browser build, a block that is not
+// selectable) a chip and a drawn formula are views inside the line. A link to the
 // container a deliverable was built in (`sandbox:`) is its words, as on the
 // web.
 //
@@ -16,13 +20,13 @@ import type { PhrasingContent } from "mdast";
 import type { ReactNode } from "react";
 import type { TextStyle } from "react-native";
 
-import { ReadingText } from "../ReadingText";
+import { NATIVE_TEXT, ReadingText } from "../ReadingText";
 
 import { mayHoldCitation, parseTextWithCitations } from "../../lib/render/citations";
 import { inlineDocumentPath, virtualPathDisplay } from "../../lib/render/docPaths";
-import { CitationChip } from "./CitationChip";
+import { CitationChip, citationRun } from "./CitationChip";
 import type { MarkdownShared } from "./context";
-import { MathInline } from "./MathView";
+import { inlineMathRun, MathInline } from "./MathView";
 import type { MarkdownStyles } from "./styles";
 
 /** Links that open: the web and mail. Anything else stays words. */
@@ -68,8 +72,12 @@ export function plainText(nodes: PhrasingContent[]): string {
     .join("");
 }
 
+/** Whether inline content is drawn into the native text view: every block of words is a ReadingText selectable as the drawing says, which on a phone is that view. */
+export const inNativeBlock = (shared: MarkdownShared) => NATIVE_TEXT && shared.selectable;
+
 export function renderInline(nodes: PhrasingContent[], st: MarkdownStyles, shared: MarkdownShared, prefix = ""): ReactNode[] {
   const out: ReactNode[] = [];
+  const native = inNativeBlock(shared);
   const marks: Marks = {};
   // A run of words under Plate's marks is wrapped in one styled Text.
   const push = (key: string, ...pieces: ReactNode[]) => {
@@ -92,7 +100,7 @@ export function renderInline(nodes: PhrasingContent[], st: MarkdownStyles, share
           push(key, node.value);
           break;
         }
-        push(key, ...parseTextWithCitations(node.value, shared.urls).map((part, j) => (typeof part === "string" ? part : <CitationChip key={`${key}c${j}`} token={part} />)));
+        push(key, ...parseTextWithCitations(node.value, shared.urls).map((part, j) => (typeof part === "string" ? part : native ? citationRun(part, st, shared, `${key}c${j}`) : <CitationChip key={`${key}c${j}`} token={part} />)));
         break;
       }
       case "strong":
@@ -107,14 +115,14 @@ export function renderInline(nodes: PhrasingContent[], st: MarkdownStyles, share
       case "inlineCode": {
         // A document's path is the web's chip, opening the document (lib/render/docPaths.ts).
         const path = inlineDocumentPath(node.value);
-        push(key, path ? <DocumentPathChip key={key} path={path} st={st} shared={shared} /> : <ReadingText key={key} style={st.inlineCode}>{node.value}</ReadingText>);
+        push(key, path ? documentPathRun(path, st, shared, key) : <ReadingText key={key} style={st.inlineCode}>{node.value}</ReadingText>);
         break;
       }
       case "break":
         push(key, "\n");
         break;
       case "inlineMath":
-        push(key, <MathInline key={key} tex={node.value} />);
+        push(key, native ? inlineMathRun(node.value, st, key) : <MathInline key={key} tex={node.value} />);
         break;
       case "link": {
         const url = node.url;
@@ -160,12 +168,17 @@ export function renderInline(nodes: PhrasingContent[], st: MarkdownStyles, share
   return out;
 }
 
-/** A document's path in an answer: its file's name, a link that opens the document (the caller resolves it). */
-export function DocumentPathChip({ path, st, shared }: { path: string; st: MarkdownStyles; shared: MarkdownShared }) {
+/**
+ * A document's path in an answer: its file's name, a link that opens the
+ * document (the caller resolves it). A run of the line made by a plain call,
+ * not a component, so a selectable block on a phone reads it as one of its
+ * runs (ui/ReadingText.tsx, runsOf).
+ */
+export function documentPathRun(path: string, st: MarkdownStyles, shared: MarkdownShared, key?: string) {
   const { displayName } = virtualPathDisplay(path);
   const open = shared.onDocumentPath;
   return (
-    <ReadingText style={st.pathChip} accessibilityRole={open ? "link" : "text"} accessibilityLabel={`Open ${displayName}`} onPress={open ? () => open(path) : undefined} testID="md-document-path">
+    <ReadingText key={key} style={st.pathChip} accessibilityRole={open ? "link" : "text"} accessibilityLabel={`Open ${displayName}`} onPress={open ? () => open(path) : undefined} testID="md-document-path">
       {` ▤ ${displayName} `}
     </ReadingText>
   );

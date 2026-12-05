@@ -84,7 +84,8 @@ function QuestionText({ text, mentions, notebookId }: { text: string; mentions: 
   const st = useStyles();
   const segments = parseMentionSegments(text, mentions ?? []);
   return (
-    <ReadingText style={st.questionText} selectable maxFontSizeMultiplier={MAX_FONT_SCALE} testID="chat-question-text">
+    // The bubble shrinks to the question's words: the text takes their width (fit).
+    <ReadingText style={st.questionText} selectable fit maxFontSizeMultiplier={MAX_FONT_SCALE} testID="chat-question-text">
       {segments.map((seg, i) => {
         if (seg.type === "text") return seg.value;
         const { doc } = seg;

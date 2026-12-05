@@ -54,7 +54,8 @@ export function CodeBlock({ code, language, live = false, quiet = false, note }:
         </View>
       )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[st.codeBody, quiet && { paddingTop: 12 }]}>
-        <ReadingText style={[st.codeText, { color: theme.base }]} selectable={selectable} accessibilityLabel={`Code${label === "code" ? "" : `, ${label}`}: ${code}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {/* As wide as its longest line, which scrolls sideways (fit). */}
+        <ReadingText style={[st.codeText, { color: theme.base }]} selectable={selectable} fit accessibilityLabel={`Code${label === "code" ? "" : `, ${label}`}: ${code}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {lines.map((line, i) => (
             <ReadingText key={i}>
               {line.map((run, j) => (

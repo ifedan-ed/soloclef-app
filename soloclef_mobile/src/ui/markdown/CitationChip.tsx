@@ -5,8 +5,9 @@
 // itself, so it opens the very passage cited. On a phone
 // it is a real chip, a view inside the text; in the browser build a styled
 // run of text, since a view inside text breaks the line there (as in PedsHub
-// Tools' CitePill), and the same run inside a selectable block on the iPhone,
-// where a view in the line can't be tapped (ui/ReadingText.tsx). A docs chunk or anonymous upload is a quiet chip that
+// Tools' CitePill); in a selectable block on a phone a run of the native
+// text view (citationRun: its number with its own tap, a link to VoiceOver
+// and TalkBack). A docs chunk or anonymous upload is a quiet chip that
 // does nothing, as on the web. An email's or a connected app's chip (an
 // addressless source) has nothing to open, wherever it is drawn, so its tap
 // is the chip's own: the cited-source sheet with its label, as the web's
@@ -16,40 +17,59 @@ import { Platform, Pressable, Text } from "react-native";
 import type { CitedSourceProps } from "../../features/sheets/CitedSourceSheet";
 import { citationChip, citationKey, type CitationToken } from "../../lib/render/citations";
 import { Icon } from "../Icon";
-import { ReadingText, useInReadingBlock } from "../ReadingText";
+import { ReadingText } from "../ReadingText";
 // The queue, not features/sheets' catalog (whose typed openSheet would pull
 // every sheet's screen into anything that draws Markdown), as TableBlock does.
 import { sheets } from "../sheets/sheetQueue";
 import { useTheme } from "../theme/ThemeProvider";
-import { useMarkdown } from "./context";
-import { useMarkdownStyles } from "./styles";
+import { useMarkdown, type MarkdownShared } from "./context";
+import { useMarkdownStyles, type MarkdownStyles } from "./styles";
 
-export function CitationChip({ token }: { token: CitationToken }) {
-  const st = useMarkdownStyles();
-  const { colors } = useTheme();
-  const { onCitation, numbers } = useMarkdown();
-  const inBlock = useInReadingBlock();
-  const number = numbers.get(citationKey(token));
+/** What a chip shows and what its tap does: a source's sheet, the caller's citation tap, or nothing. */
+function chipOf(token: CitationToken, shared: Pick<MarkdownShared, "onCitation" | "numbers">) {
+  const number = shared.numbers.get(citationKey(token));
   const chip = citationChip(token, number);
   const press =
     token.kind === "source"
       ? () => sheets.open("cited-source", { token, number } satisfies CitedSourceProps)
-      : chip.pressable && onCitation
-        ? () => onCitation(token)
+      : chip.pressable && shared.onCitation
+        ? () => shared.onCitation?.(token)
         : undefined;
-  if (Platform.OS === "web" || inBlock) {
-    // A run of the line's own text, padded with spaces: thin on the web, unbreakable on the iPhone (the number keeps its fill).
-    const pad = inBlock ? "\u00a0" : "\u2009";
+  return { chip, press };
+}
+
+/**
+ * A citation in a selectable block on a phone: a run of the native text
+ * view, its number padded with unbreakable spaces (so the fill keeps it),
+ * with its own tap. A plain call, not a component, so the block reads it as
+ * one of its runs (ui/ReadingText.tsx, runsOf).
+ */
+export function citationRun(token: CitationToken, st: MarkdownStyles, shared: MarkdownShared, key: string) {
+  const { chip, press } = chipOf(token, shared);
+  return (
+    <ReadingText key={key} style={st.chipRun} onPress={press} accessibilityLabel={chip.spoken} testID="citation">
+      {`\u00a0${chip.text}\u00a0`}
+    </ReadingText>
+  );
+}
+
+export function CitationChip({ token }: { token: CitationToken }) {
+  const st = useMarkdownStyles();
+  const { colors } = useTheme();
+  const shared = useMarkdown();
+  const { chip, press } = chipOf(token, shared);
+  if (Platform.OS === "web") {
+    // A run of the line's own text, padded with thin spaces.
     return (
       <ReadingText
-        style={inBlock ? st.chipRun : st.chipWeb}
+        style={st.chipWeb}
         onPress={press}
         accessibilityRole={token.kind === "source" ? "button" : press ? "link" : "text"}
         accessibilityLabel={chip.spoken}
         maxFontSizeMultiplier={1.3}
         testID="citation"
       >
-        {`${pad}${chip.text}${pad}`}
+        {`\u2009${chip.text}\u2009`}
       </ReadingText>
     );
   }

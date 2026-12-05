@@ -29,7 +29,7 @@ import { MAX_FONT_SCALE } from "../theme/tokens";
 import { CodeBlock } from "./CodeBlock";
 import { useMarkdown, type MarkdownShared } from "./context";
 import { drawable, ImageBlock } from "./ImageBlock";
-import { DocumentPathChip, plainText, renderInline } from "./Inline";
+import { documentPathRun, plainText, renderInline } from "./Inline";
 import { MathBlock } from "./MathView";
 import { MermaidBlock } from "./MermaidBlock";
 import { HEADING, useMarkdownStyles, type MarkdownStyles } from "./styles";
@@ -64,7 +64,7 @@ function ParagraphView({ node, st, shared, quote }: { node: Paragraph; st: Markd
   if (only) {
     return (
       <ReadingText style={[st.body, quote && st.quoteText]} selectable={shared.selectable} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        <DocumentPathChip path={only} st={st} shared={shared} />
+        {documentPathRun(only, st, shared)}
       </ReadingText>
     );
   }

@@ -175,8 +175,13 @@ caches out of `/tmp` (a RAM disk): set `TMPDIR` to a folder on disk for
   on an empty chat.
 - Selecting text: a long press on an answer's, a note's or a document's
   words selects part of them with the phone's own handles, Copy, Look Up
-  and Share, block by block (on the iPhone a native text view,
-  `src/ui/ReadingText.tsx`). Select text opens the whole message as one
+  and Share, block by block (on both phones the app's own native text
+  view, `modules/rich-text` through `src/ui/ReadingText.tsx`, shared with
+  the other apps and kept identical to their copies:
+  `tests/rich-text-checksum.test.ts` fails when this copy no longer matches
+  the hash in its `CHECKSUM`). A paragraph with formulas is one text: its formulas are
+  pictures in the line, selected with the words, and Copy gives each as
+  Unicode or its TeX in dollars. Select text opens the whole message as one
   read-only text, for choosing any part of it with the selection handles
   and the system's Copy and Share.
 - Citations: the passage with its neighbours, the source's guide, and Open

@@ -1,7 +1,7 @@
 // Text in the app's type scale. Dynamic Type is honoured up to 200%
 // (MAX_FONT_SCALE); a header role makes a heading a heading to VoiceOver and
 // TalkBack. Selectable text is a ReadingText (ui/ReadingText.tsx), so on the
-// iPhone part of it can be chosen with the handles, not only Copy of all.
+// phones part of it can be chosen with the handles, not only Copy of all.
 import { Text as RNText, type TextProps } from "react-native";
 
 import { ReadingText } from "./ReadingText";
@@ -22,6 +22,12 @@ export function Text({ variant = "body", tone = "default", style, ...props }: Te
     warning: colors.warningText,
     inverse: colors.primaryFg,
   }[tone];
-  const Base = props.selectable ? ReadingText : RNText;
-  return <Base maxFontSizeMultiplier={MAX_FONT_SCALE} {...props} style={[type[variant], { color }, style]} />;
+  const merged = [type[variant], { color }, style];
+  // Selectable: the native text view, sized to its words (`fit`), as this
+  // Text sizes itself wherever it stands: a question's bubble that shrinks
+  // to its words, a row, a sheet. Without it the view takes only its
+  // parent's width, and a bubble around it drew empty (EAS run 01a24337,
+  // 2026-12-04).
+  if (props.selectable) return <ReadingText maxFontSizeMultiplier={MAX_FONT_SCALE} {...props} fit style={merged} />;
+  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} {...props} style={merged} />;
 }
