@@ -106,7 +106,7 @@ export function connectorEntries(input: {
   const nextcloud = input.nextcloud;
   const nextcloudConnected = !!nextcloud?.connector_id;
   if (nextcloud?.configured !== false || nextcloudConnected) {
-    const e = entry("nextcloud", "Files", "Nextcloud", "cloud", "NEXTCLOUD_CONNECTOR", nextcloudConnected, nextcloud?.account?.display_name, "Not connected");
+    const e = entry("nextcloud", "Files", "Hearth (WebDAV) connection", "cloud", "NEXTCLOUD_CONNECTOR", nextcloudConnected, nextcloud?.account?.display_name, "Not connected");
     out.push(nextcloud?.needs_reconnect ? { ...e, line: "Needs reconnect", attention: "warning" } : e);
   }
   // Mail is one card for every mailbox, however each connects; it opens the Mail page, never a connection's.

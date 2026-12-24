@@ -32,7 +32,7 @@ export function fitDiagram(svgWidth: number, svgHeight: number, room: number): {
   return { width, height: (svgHeight * width) / svgWidth };
 }
 
-type Drawing = { for: string } & ({ drawn: Drawn } | { failed: true });
+type Drawing = { for: string } & ({ drawn: Drawn } | { failed: "source" | "interrupted" });
 
 export function MermaidBlock({ source, live = false, testID = "diagram" }: {
   source: string;
@@ -46,18 +46,23 @@ export function MermaidBlock({ source, live = false, testID = "diagram" }: {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [room, setRoom] = useState(0);
   const { width: windowWidth } = useWindowDimensions();
-  const [showSource, setShowSource] = useState(false);
+  const [showSource, setShowSource] = useState<string | null>(null);
   // What is drawn belongs to one source in one theme: an edited note or a theme change draws again.
   const id = `${theme}\n${source}`;
   const mine = drawing && drawing.for === id ? drawing : null;
   const drawn = mine && "drawn" in mine ? mine.drawn : null;
-  const failed = !!mine && "failed" in mine;
+  const failed = mine && "failed" in mine ? mine.failed : null;
   const onDrawn = (d: Drawn) => setDrawing({ for: id, drawn: d });
-  const onFailed = () => setDrawing({ for: id, failed: true });
+  const onFailed = () => setDrawing({ for: id, failed: "source" });
+  const onInterrupted = () => setDrawing({ for: id, failed: "interrupted" });
+  const redraw = () => {
+    setShowSource(null);
+    setDrawing(null);
+  };
 
   if (live) return <CodeBlock code={source} language="mermaid" live note="The diagram appears when the answer is finished." />;
 
-  if (failed || (drawn && showSource)) {
+  if (failed || showSource === id) {
     return (
       <View style={st.wrap} testID={testID}>
         <View testID={`${testID}-code`}>
@@ -66,11 +71,14 @@ export function MermaidBlock({ source, live = false, testID = "diagram" }: {
         <View style={st.row}>
           {failed ? (
             <Text variant="caption" tone="muted" style={st.flex} testID={`${testID}-why`} accessibilityLiveRegion="polite">
-              {"This diagram couldn't be drawn."}
+              {failed === "interrupted" ? "The diagram display stopped." : "This diagram couldn't be drawn."}
             </Text>
           ) : (
-            <Button small kind="ghost" icon="preview" label="Show diagram" onPress={() => setShowSource(false)} testID={`${testID}-show-diagram`} />
+            <Button small kind="ghost" icon="preview" label="Show diagram" onPress={redraw} testID={`${testID}-show-diagram`} />
           )}
+          {failed === "interrupted" ? (
+            <Button small kind="ghost" icon="preview" label="Try again" onPress={redraw} testID={`${testID}-retry`} />
+          ) : null}
         </View>
       </View>
     );
@@ -95,19 +103,19 @@ export function MermaidBlock({ source, live = false, testID = "diagram" }: {
         >
           {/* The frame is there from the start: the WebView must be laid out to draw. */}
           <View style={fit ? { width: fit.width, height: fit.height } : st.waiting}>
-            <MermaidFrame source={source} theme={theme} onDrawn={onDrawn} onFailed={onFailed} />
+            <MermaidFrame source={source} theme={theme} onDrawn={onDrawn} onFailed={onFailed} onInterrupted={onInterrupted} />
           </View>
         </Pressable>
       </View>
-      {drawn ? (
-        <View style={st.row}>
-          <Text variant="caption" tone="muted" style={st.flex} numberOfLines={1}>
-            {kind}
-          </Text>
-          <Button small kind="ghost" icon="source" label="Show source" onPress={() => setShowSource(true)} testID={`${testID}-show-source`} />
+      <View style={st.row}>
+        <Text variant="caption" tone="muted" style={st.flex} numberOfLines={1}>
+          {drawn ? kind : "Drawing diagram…"}
+        </Text>
+        <Button small kind="ghost" icon="source" label="Show source" onPress={() => setShowSource(id)} testID={`${testID}-show-source`} />
+        {drawn ? (
           <Button small kind="ghost" icon="fullScreen" label="Full screen" onPress={open} testID={`${testID}-full`} />
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </View>
   );
 }

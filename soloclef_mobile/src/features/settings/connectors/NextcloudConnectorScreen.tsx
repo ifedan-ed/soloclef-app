@@ -40,12 +40,12 @@ type Flow = { phase: "idle" } | { phase: "starting" } | { phase: "waiting"; flow
 
 /** The web's words for a failed or finished attempt (nextcloud_connect messages). */
 export function flowFailure(error: unknown): Flow {
-  if (!(error instanceof ApiError)) return { phase: "failed", reason: "Couldn't reach Nextcloud. Try again." };
+  if (!(error instanceof ApiError)) return { phase: "failed", reason: "Couldn't reach Hearth. Try again." };
   if (error.code === "nextcloud_login_expired" || error.status === 404) return { phase: "expired" };
   if (error.status === 429) return { phase: "failed", reason: "Too many attempts. Wait a minute and try again." };
-  if (error.code === "nextcloud_not_configured" || error.status === 503) return { phase: "failed", reason: "Nextcloud is not set up on this server yet." };
-  if (error.code === "nextcloud_login_unusable") return { phase: "failed", reason: "Nextcloud granted access, but your files could not be read. Try again." };
-  return { phase: "failed", reason: "Couldn't reach Nextcloud. Try again." };
+  if (error.code === "nextcloud_not_configured" || error.status === 503) return { phase: "failed", reason: "Hearth is not set up on this server yet." };
+  if (error.code === "nextcloud_login_unusable") return { phase: "failed", reason: "Hearth granted access, but your files could not be read. Try again." };
+  return { phase: "failed", reason: "Couldn't reach Hearth. Try again." };
 }
 
 export function NextcloudConnectorScreen() {
@@ -99,7 +99,7 @@ export function NextcloudConnectorScreen() {
         if (progress.status === "connected") {
           waiting.current = null;
           setFlow({ phase: "idle" });
-          toast("Nextcloud connected");
+          toast("Hearth connected");
           void invalidate("nextcloud");
           void invalidate("connectors");
           return;
@@ -131,7 +131,7 @@ export function NextcloudConnectorScreen() {
     // Not `data!.connector_id`: the React Compiler memoises a closure on the paths it reads, so that one would be read while rendering, before the connection has loaded.
     () => settingsApi.nextcloudDisconnect(connectorIdOf(data)),
     {
-      done: (r) => (r.revoked ? "Nextcloud disconnected" : "Disconnected. Nextcloud did not confirm the app password was removed; remove “Soloclef” under Settings → Security in Nextcloud."),
+      done: (r) => (r.revoked ? "Hearth disconnected" : "Disconnected. Hearth did not confirm the app password was removed; remove “Soloclef” under Settings → Security in Hearth."),
       failed: "Couldn't disconnect. Try again.",
       refresh: [["nextcloud"], ["connectors"]],
     },
@@ -139,10 +139,10 @@ export function NextcloudConnectorScreen() {
   const busy = flow.phase === "starting" || flow.phase === "waiting";
 
   return (
-    <SettingsPage title="Nextcloud" testID="screen-connector-nextcloud" error={connection.error} onRetry={() => void connection.refetch()} loading={connection.isPending && !data} onRefresh={() => Promise.all([connection.refetch(), connectors.refetch()])} fallback="Couldn't load the Nextcloud connection.">
+    <SettingsPage title="Hearth (WebDAV) connection" testID="screen-connector-nextcloud" error={connection.error} onRetry={() => void connection.refetch()} loading={connection.isPending && !data} onRefresh={() => Promise.all([connection.refetch(), connectors.refetch()])} fallback="Couldn't load the Hearth connection.">
       {data?.configured === false ? (
         <Notice kind="info" testID="nextcloud-not-configured">
-          Nextcloud is not set up on this server yet.
+          Hearth is not set up on this server yet.
         </Notice>
       ) : (
         <>
@@ -153,10 +153,10 @@ export function NextcloudConnectorScreen() {
               </View>
               <View style={st.text}>
                 <Text variant="label" testID="nextcloud-account">
-                  {connected && data?.account ? `Connected as ${data.account.display_name}` : "Nextcloud"}
+                  {connected && data?.account ? `Connected as ${data.account.display_name}` : "Hearth (WebDAV) connection"}
                 </Text>
                 <Text variant="caption" tone="muted">
-                  {connected && data?.account ? `${data.account.user_id} on ${server}` : `Connect your Nextcloud (${server})`}
+                  {connected && data?.account ? `${data.account.user_id} on ${server}` : `Connect your Hearth (${server})`}
                 </Text>
               </View>
             </View>
@@ -174,7 +174,7 @@ export function NextcloudConnectorScreen() {
                   icon="delete"
                   label="Disconnect"
                   busy={disconnect.busy}
-                  onPress={() => openSheet("confirm", { title: "Disconnect Nextcloud?", body: "This disconnects Nextcloud. Files you already added stay.", confirmLabel: "Disconnect", destructive: true, onConfirm: () => void disconnect.run(), testID: "nextcloud-disconnect" })}
+                  onPress={() => openSheet("confirm", { title: "Disconnect Hearth?", body: "This disconnects Hearth. Files you already added stay.", confirmLabel: "Disconnect", destructive: true, onConfirm: () => void disconnect.run(), testID: "nextcloud-disconnect" })}
                   testID="nextcloud-disconnect-open"
                 />
               ) : null}
@@ -200,7 +200,7 @@ export function NextcloudConnectorScreen() {
           ) : null}
           {connected && row ? (
             <Section>
-              <EnabledSwitch connectorId={row.id} name="Nextcloud" enabled={isEnabled(row)} />
+              <EnabledSwitch connectorId={row.id} name="Hearth" enabled={isEnabled(row)} />
               <Text variant="caption" tone="muted">
                 Pick files from a notebook: Add sources → From a connector. Each pick is imported once; nothing syncs.
               </Text>

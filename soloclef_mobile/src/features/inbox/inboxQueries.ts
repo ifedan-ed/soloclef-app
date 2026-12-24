@@ -169,9 +169,22 @@ export function useInboxBadge(): number | null {
   const { accountId } = useAccountScope();
   const counts = useUnreadCounts({ accountId }, true);
   const count = counts.data ? totalUnread(counts.data) : null;
+  // The icon is set on every read of the counts, not only when the number
+  // changes. The icon is not the app's alone: a push sets it too (APNs
+  // `badge`, FCM data `badge`) while the app is in the background. Keyed on
+  // the count alone, the app back in front with the same number in memory
+  // (say 0, the push's item since read on the website) never set the icon
+  // again, and the push's stale number stayed on it. dataUpdatedAt changes
+  // on each successful read (a poll, the stream's `inbox` notice, coming to
+  // the front: src/app/_layout.tsx resync() reads every query on screen
+  // again on AppState active, staleTime or not; and the read back after
+  // Mark read / Clear all), so the icon
+  // always ends equal to what the server last said. Setting the same number
+  // again costs nothing.
+  const readAt = counts.dataUpdatedAt;
   useEffect(() => {
     if (count === null || !pushNative.available) return;
     pushNative.setBadge(count).catch(() => {});
-  }, [count]);
+  }, [count, readAt]);
   return count;
 }

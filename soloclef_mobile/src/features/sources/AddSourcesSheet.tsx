@@ -81,12 +81,12 @@ const WAYS: Way[] = [
   },
   { key: "library", label: "From your library", detail: "Documents and folders already here", icon: "layers", run: (ctx) => ctx.push("library") },
   { key: "drive", label: "Google Drive", detail: "Google's own picker, in the browser", icon: "drive", run: (ctx) => ctx.push("drive") },
-  { key: "nextcloud", label: "Nextcloud", detail: "Browse and search your files", icon: "cloud", run: (ctx) => ctx.push("nextcloud") },
+  { key: "nextcloud", label: "Hearth", detail: "Browse and search your files", icon: "cloud", run: (ctx) => ctx.push("nextcloud") },
   { key: "link", label: "Paste a link", detail: "A web page or a YouTube video", icon: "link", run: (ctx) => ctx.push("link") },
   { key: "research", label: "Search the web", detail: "Find new sources: web, platforms, academic", icon: "search", run: (ctx) => ctx.close(() => router.push({ pathname: "/notebook/[id]/research", params: { id: String(ctx.notebookId) } })) },
 ];
 
-const TITLES: Record<Exclude<Page, "menu">, string> = { upload: "Upload", library: "From your library", drive: "Google Drive", nextcloud: "Nextcloud", link: "Paste a link", "mobile-data": "On mobile data" };
+const TITLES: Record<Exclude<Page, "menu">, string> = { upload: "Upload", library: "From your library", drive: "Google Drive", nextcloud: "Hearth", link: "Paste a link", "mobile-data": "On mobile data" };
 
 export function AddSourcesSheet({ props, close }: SheetContentProps<AddSourcesProps>) {
   const { notebookId, picked } = props;

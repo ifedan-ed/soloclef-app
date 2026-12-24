@@ -69,11 +69,23 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
   const opening = useRef(true);
   const [room, setRoom] = useState(0);
   const [jump, setJump] = useState(false);
+  const resize = useRef<{ height: number; offset: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const cancelResize = useCallback(() => {
+    if (resize.current) clearTimeout(resize.current.timer);
+    resize.current = null;
+  }, []);
+  useEffect(() => cancelResize, [cancelResize]);
 
   useImperativeHandle(ref, () => ({
-    scrollToEnd: () => list.current?.scrollToEnd({ animated: true }),
-    scrollToOffset: (y: number) => list.current?.scrollToOffset({ offset: y, animated: false }),
-  }), []);
+    scrollToEnd: () => {
+      cancelResize();
+      list.current?.scrollToEnd({ animated: true });
+    },
+    scrollToOffset: (y: number) => {
+      cancelResize();
+      list.current?.scrollToOffset({ offset: y, animated: false });
+    },
+  }), [cancelResize]);
 
   // The turn's height is read from FlashList's own layout, and the room is fitted only once FlashList has
   // reported the content size that layout gives (onContentSizeChange, below). Fitted from each row's own
@@ -139,6 +151,7 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
     if (!newQuestion && (prev.id === firstId || tookOver.current)) return;
     lastPin.current = { token, id: firstId };
     if (newQuestion) tookOver.current = false;
+    cancelResize();
     opening.current = false;
     pinWanted.current = messages.findIndex((m) => m.id === firstId);
     const timer = setTimeout(pin, 50);
@@ -159,12 +172,26 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const height = e.nativeEvent.layout.height;
-    const shrank = at.current.viewport - height;
+    // The keyboard may change the viewport in several steps before a scroll
+    // arrives. Keep the start of that movement, including for a partial undo.
+    const previous = resize.current?.height ?? at.current.viewport;
+    const offset = resize.current?.offset ?? at.current.offset;
+    cancelResize();
     at.current.viewport = height;
-    // As the keyboard opens, what sat just above the box stays in sight.
-    if (shrank > 0 && at.current.viewport > 0) setTimeout(() => list.current?.scrollToOffset({ offset: at.current.offset + shrank, animated: false }), 0);
+    if (previous > height && height > 0) {
+      const timer = setTimeout(() => {
+        resize.current = null;
+        // Initially stay at the measured end even if FlashList has just
+        // reported an older scroll. Once touched, keep the same text visible.
+        const next = opening.current ? at.current.content - height : offset + (previous - height);
+        at.current.offset = Math.max(0, next);
+        list.current?.scrollToOffset({ offset: at.current.offset, animated: false });
+        update(room);
+      }, 0);
+      resize.current = { height: previous, offset, timer };
+    }
     fitRoom();
-  }, [fitRoom]);
+  }, [cancelResize, fitRoom, update, room]);
 
   const onContentSizeChange = useCallback((_w: number, h: number) => {
     at.current.content = h;
@@ -181,9 +208,10 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
     update(room);
   }, [fitRoom, pin, update, room]);
   const takeOver = useCallback(() => {
+    cancelResize();
     opening.current = false;
     tookOver.current = true;
-  }, []);
+  }, [cancelResize]);
 
   const draw = renderMessage ?? (plainRow as (m: M) => ReactElement);
   const renderItem = useCallback(({ item }: ListRenderItemInfo<M>) => draw(item), [draw]);

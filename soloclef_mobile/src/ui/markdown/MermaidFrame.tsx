@@ -32,9 +32,11 @@ export type MermaidFrameProps = {
   maxZoom?: number;
   onDrawn: (drawn: Drawn) => void;
   onFailed: () => void;
+  /** The native view stopped. Its source may still draw in a new view. */
+  onInterrupted?: () => void;
 };
 
-export const MermaidFrame = memo(function MermaidFrame({ source, theme, maxZoom = 1, onDrawn, onFailed }: MermaidFrameProps) {
+export const MermaidFrame = memo(function MermaidFrame({ source, theme, maxZoom = 1, onDrawn, onFailed, onInterrupted }: MermaidFrameProps) {
   const page = useMemo(() => ({ html: mermaidPage({ script: mermaidScript(), source, theme, maxZoom }) }), [source, theme, maxZoom]);
   const zoom = maxZoom > 1;
   const said = (event: WebViewMessageEvent) => {
@@ -49,6 +51,9 @@ export const MermaidFrame = memo(function MermaidFrame({ source, theme, maxZoom 
         originWhitelist={EVERY_ORIGIN}
         onShouldStartLoadWithRequest={isFigureDocument}
         onMessage={said}
+        onError={onInterrupted ?? onFailed}
+        onRenderProcessGone={onInterrupted ?? onFailed}
+        onContentProcessDidTerminate={onInterrupted ?? onFailed}
         javaScriptEnabled
         javaScriptCanOpenWindowsAutomatically={false}
         domStorageEnabled={false}

@@ -136,6 +136,7 @@ function RootNavigator() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="signin" options={{ animation: "fade" }} />
         </Stack.Protected>
+        <Stack.Screen name="diagram/[key]" options={{ animation: "slide_from_right" }} />
       </Stack>
       <SheetHost catalog={SHEET_CATALOG} />
     </AppLockFrame>

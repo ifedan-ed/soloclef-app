@@ -145,13 +145,13 @@ export function NextcloudPage({ scope, onImported }: { scope: Scope; onImported:
   };
 
   const connectorsPage = websiteUrl("/dashboard/settings/connectors");
-  if (connection.isPending) return slow ? <Text tone="muted" style={st.pad}>Checking your Nextcloud connection…</Text> : null;
-  if (connection.error) return <Text tone="danger" style={st.pad}>Couldn’t check your Nextcloud connection. {connection.error.message}</Text>;
+  if (connection.isPending) return slow ? <Text tone="muted" style={st.pad}>Checking your Hearth connection…</Text> : null;
+  if (connection.error) return <Text tone="danger" style={st.pad}>Couldn’t check your Hearth connection. {connection.error.message}</Text>;
   if (!connection.data?.configured || connectorId === null || !usable) {
     return (
       <View style={st.pad}>
         <Text tone="muted" testID="nextcloud-unavailable">
-          {!connection.data?.configured ? "Nextcloud isn't set up on this server." : connectorId === null ? "Your Nextcloud isn't connected yet." : "Nextcloud needs reconnecting."}
+          {!connection.data?.configured ? "Hearth isn't set up on this server." : connectorId === null ? "Your Hearth isn't connected yet." : "Hearth needs reconnecting."}
         </Text>
         <Button kind="secondary" icon="openOutside" label="Connectors on the website" onPress={() => sheets.whenClear(() => void WebBrowser.openBrowserAsync(connectorsPage).catch(() => {}))} testID="nextcloud-connect-web" />
       </View>
@@ -164,7 +164,7 @@ export function NextcloudPage({ scope, onImported }: { scope: Scope; onImported:
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.crumbs} accessibilityLabel="Folder path">
           {crumbs.map((crumb, i) => {
             const last = i === crumbs.length - 1;
-            const label = crumb.path === "/" ? "Nextcloud" : crumb.name;
+            const label = crumb.path === "/" ? "Hearth" : crumb.name;
             return (
               <View key={crumb.path} style={st.crumb}>
                 {i > 0 ? <Icon name="forward" size={14} color={colors.mutedFg} /> : null}
@@ -183,12 +183,12 @@ export function NextcloudPage({ scope, onImported }: { scope: Scope; onImported:
             );
           })}
         </ScrollView>
-        <InputBox label="Search Nextcloud" icon="search" placeholder="Search Nextcloud" value={query} onChangeText={setQuery} onClear={() => setQuery("")} autoCapitalize="none" autoCorrect={false} returnKeyType="search" testID="nextcloud-search" />
+        <InputBox label="Search Hearth" icon="search" placeholder="Search Hearth" value={query} onChangeText={setQuery} onClear={() => setQuery("")} autoCapitalize="none" autoCorrect={false} returnKeyType="search" testID="nextcloud-search" />
         <View style={st.selectAllRow}>
           <Checkbox checked={allPicked} disabled={pickable.length === 0} onChange={() => setSelection((cur) => toggleAll(cur, listing.entries, accepted))} label="Select all" detail={slow ? "Loading…" : listing.searching ? "Every file found" : "Everything in this folder"} testID="nextcloud-select-all" style={st.selectAll} />
         </View>
       </View>
-      <ScrollView style={st.list} keyboardShouldPersistTaps="handled" accessibilityLabel="Nextcloud files">
+      <ScrollView style={st.list} keyboardShouldPersistTaps="handled" accessibilityLabel="Hearth files">
         {listError ? (
           <Text tone="muted" style={st.pad} testID="nextcloud-error">
             {listError}

@@ -10,8 +10,11 @@ is [Soloclef Notes](https://github.com/ifedan-ed/soloclef-notes).
 ```sh
 cd soloclef_mobile
 npm ci
-npm start
+npx expo run:ios        # or: npx expo run:android
 ```
+
+[soloclef_mobile/README.md](soloclef_mobile/README.md) says more: the layout, the server the
+app talks to, and the checks that work in this copy.
 
 ## Store builds
 
@@ -23,4 +26,5 @@ runs only when started by hand. The steps are in
 release of this repository.
 
 This repository is a copy made from the app's own repository, where it is
-developed. Changes are not taken here.
+developed. Changes are not taken here. To report a problem with the
+app, open an issue here.

@@ -16,7 +16,7 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   NOTE: "Note",
   ARTIFACT: "Artifact",
   LOCAL_FOLDER_FILE: "Local Folder",
-  NEXTCLOUD_FILE: "Nextcloud",
+  NEXTCLOUD_FILE: "Hearth",
 };
 
 export function documentTypeLabel(type: string | null | undefined): string {

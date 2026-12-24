@@ -73,7 +73,7 @@ function ChangeLine({ data }: { data: NextcloudCardData }) {
           <Text variant="small" tone="muted">{`: ${change.title}`}</Text>
         </Text>
         {link ? (
-          <Pressable onPress={() => openLink(link)} accessibilityRole="link" accessibilityLabel={`Open ${change.title} in Nextcloud`} hitSlop={8} style={st.open} testID="tool-nextcloud-open">
+          <Pressable onPress={() => openLink(link)} accessibilityRole="link" accessibilityLabel={`Open ${change.title} in Hearth`} hitSlop={8} style={st.open} testID="tool-nextcloud-open">
             <Text variant="caption" tone="muted">
               Open
             </Text>

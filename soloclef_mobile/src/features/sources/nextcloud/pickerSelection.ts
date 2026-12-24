@@ -83,17 +83,17 @@ export function importErrorKind(error: unknown): ImportErrorKind {
 export function importErrorText(kind: ImportErrorKind, during: "browse" | "import"): string {
   switch (kind) {
     case "auth":
-      return "Nextcloud refused this connection. Reconnect Nextcloud to keep picking files.";
+      return "Hearth refused this connection. Reconnect Hearth to keep picking files.";
     case "too_many":
       return "That is too many files for one import. Pick a smaller folder.";
     case "not_found":
-      return "That file or folder is no longer in Nextcloud, or this connection belongs to another member.";
+      return "That file or folder is no longer in Hearth, or this connection belongs to another member.";
     default:
-      return during === "browse" ? "Couldn't reach Nextcloud. Try again in a moment." : "Couldn't import from Nextcloud. Try again in a moment.";
+      return during === "browse" ? "Couldn't reach Hearth. Try again in a moment." : "Couldn't import from Hearth. Try again in a moment.";
   }
 }
 
-/** Where one "Refresh from Nextcloud" tap stands (the web's refresh-state.ts). */
+/** Where one "Refresh from Hearth" tap stands (the web's refresh-state.ts). */
 export type RefreshState = { phase: "idle" } | { phase: "pending" } | { phase: "updated" } | { phase: "unchanged" } | { phase: "error"; kind: ImportErrorKind };
 
 /** "queued": a new version is coming; anything else the server says (unchanged, or a word this build does not know) changes nothing here. */
@@ -108,7 +108,7 @@ export function refreshFailure(error: unknown): RefreshState {
 export function refreshLabel(state: RefreshState): string {
   switch (state.phase) {
     case "idle":
-      return "Refresh from Nextcloud";
+      return "Refresh from Hearth";
     case "pending":
       return "Refreshing…";
     case "updated":
@@ -116,6 +116,6 @@ export function refreshLabel(state: RefreshState): string {
     case "unchanged":
       return "Already up to date";
     case "error":
-      return state.kind === "auth" ? "Reconnect Nextcloud" : state.kind === "not_found" ? "No longer in Nextcloud" : "Couldn't refresh. Try again.";
+      return state.kind === "auth" ? "Reconnect Hearth" : state.kind === "not_found" ? "No longer in Hearth" : "Couldn't refresh. Try again.";
   }
 }

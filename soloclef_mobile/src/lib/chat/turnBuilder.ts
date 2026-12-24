@@ -10,7 +10,7 @@
 // Unlike the web's, `apply` never throws: an `error` event is recorded in
 // meta.error and the engine decides what the person sees.
 import { createActivityJournalPart, mergeActivity, mergeActivityTiming, parseActivityData, parseActivityJournalPart, sortActivities, type ActivityData, type ActivityTimingData, type ActivityTimingProjection } from "./activities";
-import { HANDLED, type HandledEvent, isHandled } from "./events";
+import { type HandledEvent, isHandled } from "./events";
 import type { ContentPart, StepsPart, ToolCallPart } from "./parts";
 
 export type TurnStatus = "idle" | "busy" | "cancelling";

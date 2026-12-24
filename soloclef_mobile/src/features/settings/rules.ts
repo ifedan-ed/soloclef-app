@@ -126,7 +126,10 @@ export type ConnectorKind = "GOOGLE_DRIVE_CONNECTOR" | "NEXTCLOUD_CONNECTOR" | "
 /** The web's catalog titles (connector-popup/constants/connector-constants.ts). */
 export const CONNECTOR_TITLES: Record<string, string> = {
   GOOGLE_DRIVE_CONNECTOR: "Google Drive",
-  NEXTCLOUD_CONNECTOR: "Nextcloud",
+  // Shown as Hearth: the files server people connect is Hearth (it speaks
+  // Nextcloud's protocols, so a Nextcloud server works the same). The id
+  // and the API keep the protocol's name, NEXTCLOUD_*, which nobody sees.
+  NEXTCLOUD_CONNECTOR: "Hearth (WebDAV) connection",
   EMAIL_IMAP_CONNECTOR: "Mail",
   MCP_CONNECTOR: "MCP servers",
   WEBCRAWLER_CONNECTOR: "Web Pages",
@@ -216,7 +219,7 @@ export function editViewActions(connector: ConnectionLike & { is_indexable?: boo
   const disconnectWarning = isLive
     ? "Your agent will lose access to this service"
     : connector.connector_type === "NEXTCLOUD_CONNECTOR"
-      ? "This disconnects Nextcloud. Files you already added stay."
+      ? "This disconnects Hearth. Files you already added stay."
       : connector.connector_type === "GOOGLE_DRIVE_CONNECTOR"
         ? "This disconnects Google Drive. Files you already added stay."
         : "This disconnects it and deletes the documents it brought in.";

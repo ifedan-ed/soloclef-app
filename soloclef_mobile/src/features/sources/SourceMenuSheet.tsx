@@ -88,7 +88,7 @@ export function SourceMenuSheet({ props, close }: SheetContentProps<SourceMenuPr
           />
         ) : null}
         {isDocument && nextcloudConnectorId ? (
-          <ListRow icon="refresh" label={refreshLabel(refreshing)} detail={refreshing.phase === "idle" ? "Reads the file again if it changed in Nextcloud" : undefined} chevron={false} testID="source-menu-nextcloud-refresh" onPress={() => void refresh()} />
+          <ListRow icon="refresh" label={refreshLabel(refreshing)} detail={refreshing.phase === "idle" ? "Reads the file again if it changed in Hearth" : undefined} chevron={false} testID="source-menu-nextcloud-refresh" onPress={() => void refresh()} />
         ) : null}
         <ListRow icon="delete" label="Remove from notebook" danger testID="source-menu-remove-open" onPress={() => pages.push("remove")} />
       </ScrollView>
