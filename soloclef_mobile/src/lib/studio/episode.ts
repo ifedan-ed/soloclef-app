@@ -11,6 +11,7 @@ import { type AudioPlayer, type AudioStatus, createAudioPlayer, setAudioModeAsyn
 import { useSyncExternalStore } from "react";
 
 import { onSignOut } from "../../features/auth/signOutSteps";
+import { APP_NAME } from "../appName/appName";
 import { claimPlayback, releasePlayback } from "./mediaSession";
 
 /** The player reports its position twice a second. docs/limits.md, "Studio". */
@@ -50,7 +51,7 @@ export function loadEpisode(episode: Episode): AudioPlayer {
     if (current.episode.title !== episode.title) {
       current.episode = { ...current.episode, title: episode.title };
       try {
-        current.player.updateLockScreenMetadata({ title: episode.title, artist: "Soloclef" });
+        current.player.updateLockScreenMetadata({ title: episode.title, artist: APP_NAME });
       } catch {
         // No lock screen here (the browser build).
       }
@@ -62,7 +63,7 @@ export function loadEpisode(episode: Episode): AudioPlayer {
   setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: "doNotMix" }).catch(() => {});
   const player = createAudioPlayer({ uri: episode.uri }, { updateInterval: STATUS_INTERVAL_MS });
   try {
-    player.setActiveForLockScreen(true, { title: episode.title, artist: "Soloclef" }, { showSeekBackward: true, showSeekForward: true });
+    player.setActiveForLockScreen(true, { title: episode.title, artist: APP_NAME }, { showSeekBackward: true, showSeekForward: true });
   } catch {
     // No lock screen here (the browser build).
   }

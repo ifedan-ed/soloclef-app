@@ -21,6 +21,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { AppState, Image, Platform, StyleSheet, View } from "react-native";
 
+import { APP_NAME } from "../../lib/appName/appName";
 import { usePref } from "../../lib/storage/usePref";
 import { Button } from "../../ui/Button";
 import { sheets } from "../../ui/sheets/sheetQueue";
@@ -91,7 +92,7 @@ function LockCover({ cover, locked, snap }: ReturnType<typeof useAppLock>) {
       {locked ? (
         <>
           <Text variant="subheading" accessibilityRole="header">
-            Soloclef is locked
+            {APP_NAME} is locked
           </Text>
           {snap.problem ? (
             <Text tone="danger" accessibilityRole="alert" testID="app-lock-problem">

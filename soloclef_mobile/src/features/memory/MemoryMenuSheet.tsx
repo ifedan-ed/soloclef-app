@@ -6,6 +6,7 @@ import * as Clipboard from "expo-clipboard";
 import { View } from "react-native";
 
 import { failureText } from "../../lib/api/errors";
+import { APP_NAME } from "../../lib/appName/appName";
 import { useOnline } from "../../lib/net/net";
 import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/ListRow";
@@ -40,7 +41,7 @@ export function MemoryMenuSheet({ props, close }: SheetContentProps<MemoryMenuPr
       <View>
         <SheetHeader title="Reset the memory" onBack={pages.back} onClose={() => close()} testID="memory-menu-reset" />
         <View style={st.confirm} accessibilityRole="alert">
-          <Text>Everything Soloclef remembers about you is cleared. This can&apos;t be undone.</Text>
+          <Text>Everything {APP_NAME} remembers about you is cleared. This can&apos;t be undone.</Text>
           <View style={st.actions}>
             <Button kind="outline" label="Cancel" onPress={pages.back} testID="memory-menu-reset-cancel" />
             <Button

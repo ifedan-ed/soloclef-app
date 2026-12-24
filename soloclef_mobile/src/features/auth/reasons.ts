@@ -6,6 +6,8 @@
 // the ones PedsHub's sign-in uses; the password ones are /auth/desktop/login's.
 // The provider is named as the server names it (signInOptions.ts: "Danvics
 // SSO" on notes.danvics.com), "single sign-on" when it doesn't say.
+import { YOUR_SERVER } from "../../lib/appName/appName";
+
 type Words = (provider: string, Provider: string) => string;
 
 const SSO: Record<string, Words> = {
@@ -32,7 +34,7 @@ const SSO: Record<string, Words> = {
   // PedsHub's codes, kept so a shared sign-in page reads the same.
   sso_failed: () => "Sign-in didn't finish. Try again.",
   sso_disabled: (_p, P) => `${P} is switched off on this server. Use another way to sign in.`,
-  access_denied: (_p, P) => `${P} didn't let this account into Soloclef. Ask for access, or use another way to sign in.`,
+  access_denied: (_p, P) => `${P} didn't let this account into ${YOUR_SERVER}. Ask for access, or use another way to sign in.`,
   disabled: () => "This account is disabled. Ask an administrator.",
   no_email: (p) => `Your ${p} account has no email address.`,
   email_unverified: (p) => `Verify your email address with ${p} first.`,

@@ -15,6 +15,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { errorMessage } from "../../lib/api/errors";
 import { serverUrl } from "../../lib/api/server";
+import { APP_NAME, SERVER_NAME } from "../../lib/appName/appName";
 import { useLocale } from "../../lib/i18n/locale";
 import { API_KEY_PLACEHOLDER, DEFAULT_SERVER_COMMAND, MCP_CLIENTS, type McpTransport } from "../../lib/agent/mcpClients";
 import { Button } from "../../ui/Button";
@@ -50,7 +51,7 @@ export function ConnectAgentScreen() {
       <Header title="Connect your agent" />
       <ScrollView contentContainerStyle={[st.body, column]}>
         <Text variant="small" tone="muted">
-          Give your agent your Soloclef knowledge base. It works only while API access is on.
+          Give your agent your {APP_NAME} knowledge base. It works only while API access is on.
         </Text>
         <AgentKeyStep apiKey={apiKey} onCreated={setApiKey} />
         <AgentConfigSection apiKey={apiKey} />
@@ -157,7 +158,7 @@ function AgentConfigSection({ apiKey }: { apiKey: string | null }) {
         ]}
       />
       <Text variant="caption" tone="muted">
-        {transport === "remote" ? "This server, nothing to install." : "Runs the MCP server on your own computer against this Soloclef."}
+        {transport === "remote" ? "This server, nothing to install." : `Runs the MCP server on your own computer against this ${SERVER_NAME}.`}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips} accessibilityRole="tablist" accessibilityLabel="Agent">
         {MCP_CLIENTS.map((c) => {

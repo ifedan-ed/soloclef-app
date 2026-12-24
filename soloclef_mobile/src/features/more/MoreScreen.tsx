@@ -11,6 +11,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ScrollView } from "react-native";
 
 import { serverHost, useServerUrl, websiteUrl } from "../../lib/api/server";
+import { APP_NAME } from "../../lib/appName/appName";
 import { sheets } from "../../ui/sheets/sheetQueue";
 import { Header } from "../../ui/Header";
 import type { IconName } from "../../ui/Icon";
@@ -114,7 +115,7 @@ export function MoreScreen() {
           <ListRow icon="signOut" label="Sign out" danger chevron={false} onPress={() => openSheet("sign-out")} testID="more-sign-out" />
         </ListSection>
         <Text variant="caption" tone="muted" style={st.version} testID="more-version">
-          Soloclef {Constants.expoConfig?.version ?? ""}
+          {APP_NAME} {Constants.expoConfig?.version ?? ""}
         </Text>
       </ScrollView>
     </Screen>

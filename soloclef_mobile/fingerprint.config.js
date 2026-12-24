@@ -43,6 +43,17 @@
 // decides an update's reach is the native layer itself, as everywhere else
 // in the fingerprint. Never change FINGERPRINT_VERSION: that alone would
 // strand every installed build.
+//
+// And Android's own name and pictures (ANDROID_ONLY_ENTRIES and
+// plugins/withAndroidName.js; 2026-12-25): on Android the app is called
+// Quillcite, with its own icon and splash, and the iPhone app stays Soloclef.
+// Expo hashes the whole app config and every config plugin for both
+// platforms, so the entries that say it would change the iPhone's runtime
+// too, though prebuild for the iPhone reads none of them. They are left out
+// for both. Android's runtime still changes with the pictures: Expo hashes
+// the image files those entries name (the icon and the splash) for Android
+// alone, by their contents. The launcher's name by itself changes no
+// runtime: no JavaScript depends on it.
 const { SourceSkips } = require('expo/fingerprint');
 
 /** The blocked permissions the fingerprint leaves out (see above). */
@@ -62,20 +73,31 @@ const FINGERPRINT_VERSION = '1.2.0';
 // The app's version in the hashed config: the one "version" key it holds.
 const VERSION_ENTRY = /"version":"[^"]*"/;
 
+// Android's own entries (see above), as they stand in the hashed string: its
+// keys and lists are sorted, so the plugin comes first in its list, "android"
+// first in the splash screen's settings, and "icon" follows another key of
+// "android". Only the iPhone's and the browser's icon is called icon.png.
+const ANDROID_ONLY_ENTRIES = [
+  /"\.\/plugins\/withAndroidName",/,
+  /"android":\{"dark":\{"image":"[^"]*"\},"image":"[^"]*"\},/,
+  /,"icon":"\.\/assets\/images\/icon\.android\.png"/,
+];
+
 /**
  * Expo's fileHookTransform: the app config's contents without the
- * MEDIA_PERMISSIONS entries and with FINGERPRINT_VERSION for the version;
- * files go through untouched.
+ * MEDIA_PERMISSIONS entries and Android's own, and with FINGERPRINT_VERSION
+ * for the version; files go through untouched.
  * @type {import('expo/fingerprint').FileHookTransformFunction}
  */
 function fileHookTransform(source, chunk) {
   if (source.type !== 'contents' || source.id !== 'expoConfig' || typeof chunk !== 'string') return chunk;
-  return chunk.replace(MEDIA_ENTRY, '').replace(VERSION_ENTRY, `"version":"${FINGERPRINT_VERSION}"`);
+  const shared = ANDROID_ONLY_ENTRIES.reduce((text, entry) => text.replace(entry, ''), chunk);
+  return shared.replace(MEDIA_ENTRY, '').replace(VERSION_ENTRY, `"version":"${FINGERPRINT_VERSION}"`);
 }
 
 /** @type {import('expo/fingerprint').Config} */
 module.exports = {
   sourceSkips: SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
-  ignorePaths: ['eas.json', '**/eas-environment-secrets/**'],
+  ignorePaths: ['eas.json', '**/eas-environment-secrets/**', 'plugins/withAndroidName.js'],
   fileHookTransform,
 };

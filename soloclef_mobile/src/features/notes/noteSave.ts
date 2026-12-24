@@ -10,6 +10,7 @@
 // other version (the outbox's CONFLICT). Nothing typed is ever dropped: a
 // refused save keeps its text in the outbox's refused() list (More → Not
 // saved), and the draft stays until the server has that text.
+import { YOUR_SERVER } from "../../lib/appName/appName";
 import { send, type Check } from "../../lib/outbox/outbox";
 import { readPath, saveRequest } from "./noteApi";
 import { noteKey, type NoteRef } from "./noteRef";
@@ -47,10 +48,10 @@ export type SaveLine = { text: string; tone: "muted" | "warning" | "danger" | "s
 export function saveLine(s: SaveState): SaveLine {
   if (s.refusal?.status === s.conflictStatus) return { text: "Changed somewhere else while this phone had it", tone: "warning", showSave: false };
   if (s.refusal) return { text: `Not saved: ${s.refusal.reason}`, tone: "danger", showSave: false };
-  if (s.queued && !s.online) return { text: "Saved on this phone. It goes to Soloclef when you're back online.", tone: "warning", showSave: false };
-  if (s.queued && s.troubled) return { text: "Can't reach Soloclef right now. Saved on this phone; trying again.", tone: "warning", showSave: false };
+  if (s.queued && !s.online) return { text: `Saved on this phone. It goes to ${YOUR_SERVER} when you're back online.`, tone: "warning", showSave: false };
+  if (s.queued && s.troubled) return { text: `Can't reach ${YOUR_SERVER} right now. Saved on this phone; trying again.`, tone: "warning", showSave: false };
   if (s.queued) return { text: "Saving…", tone: "muted", showSave: false };
-  if (s.dirty && s.autosave) return { text: s.online ? "Saving…" : "Saved on this phone. It goes to Soloclef when you're back online.", tone: s.online ? "muted" : "warning", showSave: false };
+  if (s.dirty && s.autosave) return { text: s.online ? "Saving…" : `Saved on this phone. It goes to ${YOUR_SERVER} when you're back online.`, tone: s.online ? "muted" : "warning", showSave: false };
   if (s.dirty) return { text: "Not saved yet. Your changes are kept on this phone.", tone: "warning", showSave: true };
   return { text: "Saved", tone: "success", showSave: false };
 }

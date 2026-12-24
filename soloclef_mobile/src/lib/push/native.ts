@@ -20,6 +20,7 @@
 import * as Application from "expo-application";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { APP_NAME } from "../appName/appName";
 
 export type PermissionState = "granted" | "denied" | "undetermined";
 
@@ -98,7 +99,7 @@ export const pushNative: PushNative = {
     // HIGH: shown as a heads-up banner, as an iPhone shows a push. A push here is something the person
     // started and is waiting on (a finished output, a draft to confirm), not chatter. Android lets the
     // person lower it per channel, and keeps a channel's importance once made.
-    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, { name: "Soloclef", importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, { name: APP_NAME, importance: Notifications.AndroidImportance.HIGH });
   },
   handleInForeground: (accept = () => true) => {
     Notifications.setNotificationHandler({

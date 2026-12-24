@@ -15,6 +15,7 @@ import { Keyboard, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { failureText } from "../../lib/api/errors";
+import { APP_NAME } from "../../lib/appName/appName";
 import { setBusy } from "../../lib/busy/busy";
 import { useOnline } from "../../lib/net/net";
 import { Button } from "../../ui/Button";
@@ -91,7 +92,7 @@ export function MemoryScreen() {
     <Screen edges={["top", "left", "right"]} testID={testID}>
       <Header
         title={title}
-        subtitle="What Soloclef remembers about you"
+        subtitle={`What ${APP_NAME} remembers about you`}
         right={
           <>
             {dirty ? <Button small label="Save" icon="check" disabled={!canSave} busy={saving} onPress={() => void save()} testID="memory-save" feelAs="approve" /> : null}
@@ -152,7 +153,7 @@ export function MemoryScreen() {
               <MarkdownField
                 value={shown}
                 onChange={(next) => setText(next)}
-                placeholder="What Soloclef should remember about you, in any form. Text outside a ## heading is kept under ## Notes."
+                placeholder={`What ${APP_NAME} should remember about you, in any form. Text outside a ## heading is kept under ## Notes.`}
                 accessibilityLabel={`${title}, in Markdown`}
                 testID="memory-body"
               />

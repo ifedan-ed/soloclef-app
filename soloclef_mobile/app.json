@@ -23,6 +23,7 @@
       "package": "com.danvics.soloclef",
       "allowBackup": false,
       "predictiveBackGestureEnabled": false,
+      "icon": "./assets/images/icon.android.png",
       "adaptiveIcon": {
         "backgroundColor": "#1f2937",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -83,6 +84,12 @@
           "dark": {
             "backgroundColor": "#0a0a0a",
             "image": "./assets/images/splash-icon-dark.png"
+          },
+          "android": {
+            "image": "./assets/images/splash-icon-android.png",
+            "dark": {
+              "image": "./assets/images/splash-icon-android.png"
+            }
           }
         }
       ],
@@ -133,7 +140,8 @@
       "expo-sharing",
       "expo-localization",
       "expo-system-ui",
-      "./plugins/withNoAccountBackup"
+      "./plugins/withNoAccountBackup",
+      "./plugins/withAndroidName"
     ],
     "experiments": {
       "typedRoutes": true,

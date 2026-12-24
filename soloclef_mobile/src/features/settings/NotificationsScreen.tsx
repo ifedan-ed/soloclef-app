@@ -13,6 +13,7 @@ import { errorMessage } from "../../lib/api/errors";
 import { calls } from "../../lib/api/instance";
 import type { PushPreferences } from "../../lib/api/models";
 import { accountKey } from "../../lib/api/queryKeys";
+import { APP_NAME } from "../../lib/appName/appName";
 import { askPushPermission, pushStatus, type PushStatus } from "../../lib/push/permission";
 import { Button } from "../../ui/Button";
 import { Header } from "../../ui/Header";
@@ -30,8 +31,8 @@ import { useAccountScope } from "./account";
 export const preferencesKey = (accountId: string | undefined) => accountKey(accountId ?? "-", "push-preferences");
 
 const STATUS_LINE: Record<PushStatus, string> = {
-  granted: "This phone shows Soloclef's notifications.",
-  denied: "Notifications are off for Soloclef in the phone's Settings.",
+  granted: `This phone shows ${APP_NAME}'s notifications.`,
+  denied: `Notifications are off for ${APP_NAME} in the phone's Settings.`,
   undetermined: "Notifications are not on for this phone yet.",
   unavailable: "Push notifications need the phone app.",
 };

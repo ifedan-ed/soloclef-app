@@ -14,6 +14,7 @@ import { Image, TextInput, View } from "react-native";
 
 import { ApiError, errorMessage } from "../../lib/api/errors";
 import { api } from "../../lib/api/instance";
+import { APP_NAME } from "../../lib/appName/appName";
 import { discardHeld, heldWords, useHeld } from "../../lib/outbox/held";
 import { serverHost, useServerUrl, websiteUrl } from "../../lib/api/server";
 import { Button } from "../../ui/Button";
@@ -44,7 +45,7 @@ export function SignInScreen() {
       <KeyboardScroll contentContainerStyle={st.body} keepInView={form}>
         <Image source={require("../../../assets/images/icon.png")} style={st.logo} accessibilityIgnoresInvertColors accessible={false} />
         <Text variant="title" accessibilityRole="header" style={st.name}>
-          Soloclef
+          {APP_NAME}
         </Text>
         {reason === "chosen" ? (
           <View style={st.block} testID="signed-out">

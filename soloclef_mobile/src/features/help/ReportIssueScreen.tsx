@@ -79,7 +79,7 @@ export function ReportIssueScreen() {
   const to = support.kind === "known" ? [support.email] : [];
   const [description, setDescription] = useState("");
   const [sent, setSent] = useState(false);
-  const subject = reportSubject(DOCS.brand.name);
+  const subject = reportSubject();
   // The change stream connected, or polling and why: a phone on a server with the stream reads "Live data: stream (connected)".
   const live = useLiveConnection();
   const lines = reportFacts(facts(live));

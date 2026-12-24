@@ -1,6 +1,7 @@
 // The words of the automations screens: an automation's status pill, a
 // trigger's one line ("Mon–Fri at 09:00 · UTC"), where a run came from, and
 // the web's wording of the empty states. Pure: tests/automations-words.test.ts.
+import { APP_NAME } from "../../../lib/appName/appName";
 import type { PillTone } from "../../../ui/Pill";
 import type { AutomationStatus, RunSummary, Trigger } from "../model";
 import { describeCron } from "./describeCron";
@@ -65,7 +66,7 @@ export function statusToast(next: AutomationStatus, from?: AutomationStatus): st
   return next === "paused" ? "Automation paused" : next === "active" ? "Automation resumed" : "Automation archived";
 }
 
-export const AUTOMATIONS_EMPTY_LINE = "Automations let Soloclef run tasks on a schedule. Describe what you want in a notebook's chat and Soloclef drafts it for you to check.";
+export const AUTOMATIONS_EMPTY_LINE = `Automations let ${APP_NAME} run tasks on a schedule. Describe what you want in a notebook's chat and ${APP_NAME} drafts it for you to check.`;
 export const RUNS_EMPTY_LINE = "This automation hasn't fired. Once a trigger fires (or you invoke it manually), runs will appear here.";
 export const TRIGGERS_EMPTY_LINE = "This automation can still be invoked, but nothing will fire it on its own.";
 

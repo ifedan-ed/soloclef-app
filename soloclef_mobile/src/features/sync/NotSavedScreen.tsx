@@ -4,6 +4,7 @@
 import * as Clipboard from "expo-clipboard";
 import { ScrollView, View } from "react-native";
 
+import { YOUR_SERVER } from "../../lib/appName/appName";
 import { dismissRefused } from "../../lib/outbox/outbox";
 import { Button } from "../../ui/Button";
 import { Header } from "../../ui/Header";
@@ -24,7 +25,7 @@ export function NotSavedScreen() {
       <ScrollView contentContainerStyle={st.body}>
         {list.length === 0 ? (
           <Text tone="muted" testID="not-saved-empty">
-            Everything made on this phone has reached Soloclef.
+            Everything made on this phone has reached {YOUR_SERVER}.
           </Text>
         ) : (
           list.map((r) => (

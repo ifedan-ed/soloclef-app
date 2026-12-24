@@ -12,6 +12,7 @@
 //   markUnlocked()           a fresh sign-in, or turning the lock on (both just proved who it is)
 import * as LocalAuthentication from "expo-local-authentication";
 
+import { APP_NAME } from "../../lib/appName/appName";
 import { shouldLock } from "./appLock";
 
 export type LockSnapshot = {
@@ -70,7 +71,7 @@ export const lockState = {
     if (state.asking || !state.locked) return;
     set({ asking: true, problem: null });
     try {
-      const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Unlock Soloclef", cancelLabel: "Not now" });
+      const result = await LocalAuthentication.authenticateAsync({ promptMessage: `Unlock ${APP_NAME}`, cancelLabel: "Not now" });
       set({ asking: false, locked: !result.success, problem: result.success ? null : "Not unlocked. Try again." });
     } catch {
       set({ asking: false, problem: "The phone couldn't unlock. Try again." });

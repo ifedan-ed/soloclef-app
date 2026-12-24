@@ -13,6 +13,7 @@ import { View } from "react-native";
 
 import { accountKey } from "../../../lib/api/queryKeys";
 import { websiteUrl } from "../../../lib/api/server";
+import { YOUR_SERVER } from "../../../lib/appName/appName";
 import { sheets } from "../../../ui/sheets/sheetQueue";
 import { Button } from "../../../ui/Button";
 import { Icon } from "../../../ui/Icon";
@@ -71,7 +72,7 @@ export function DrivePage({ scope, onPick }: { scope: Scope; onPick: () => void 
       {usable ? (
         <>
           <Text variant="small" tone="muted">
-            Pick files in Google’s own picker; only what you pick is shared with Soloclef. Each is imported once and linked to this notebook.
+            Pick files in Google’s own picker; only what you pick is shared with {YOUR_SERVER}. Each is imported once and linked to this notebook.
           </Text>
           <Button icon="drive" label="Pick files in Google Drive" onPress={onPick} testID="drive-pick" />
         </>

@@ -1,6 +1,7 @@
 # Soloclef phone app
 
-The source of the Soloclef app for iPhone and Android: research notebooks
+The source of the Soloclef app for iPhone and Android (where it is called
+Quillcite): research notebooks
 where you ask your sources and get answers with citations, built with Expo
 and React Native. The app is in `soloclef_mobile/`. The server it talks to
 is [Soloclef Notes](https://github.com/ifedan-ed/soloclef-notes).

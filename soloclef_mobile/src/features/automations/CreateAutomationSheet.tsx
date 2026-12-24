@@ -8,6 +8,7 @@ import { router } from "expo-router";
 import { ScrollView, View } from "react-native";
 
 import type { Notebook } from "../../lib/api/models";
+import { APP_NAME } from "../../lib/appName/appName";
 import { ListRow } from "../../ui/ListRow";
 import { Loading } from "../../ui/Problem";
 import type { SheetContentProps } from "../../ui/sheets/SheetHost";
@@ -35,7 +36,7 @@ export function CreateAutomationSheet({ close }: SheetContentProps) {
       <View style={st.sheet}>
         <SheetHeader title="Which notebook?" onBack={pages.back} onClose={() => close()} testID="create-automation-chat" />
         <Text variant="small" tone="muted" style={st.intro}>
-          Soloclef drafts it from what you describe, for you to check. It can use that notebook&apos;s sources.
+          {APP_NAME} drafts it from what you describe, for you to check. It can use that notebook&apos;s sources.
         </Text>
         <Loading on={notebooks.isPending} />
         {notebooks.isSuccess && list.length === 0 ? (
@@ -64,7 +65,7 @@ export function CreateAutomationSheet({ close }: SheetContentProps) {
   return (
     <View>
       <SheetHeader title="Create an automation" onClose={() => close()} testID="create-automation" />
-      <ListRow icon="chat" label="Describe it in chat" detail="Say what you want in a notebook's chat; Soloclef drafts it for you to check" onPress={() => pages.push("chat")} testID="create-automation-via-chat" />
+      <ListRow icon="chat" label="Describe it in chat" detail={`Say what you want in a notebook's chat; ${APP_NAME} drafts it for you to check`} onPress={() => pages.push("chat")} testID="create-automation-via-chat" />
       <ListRow icon="edit" label="Build it manually" detail="Name, tasks, schedule, models and settings" onPress={() => close(() => router.push("/automation/builder"))} testID="create-automation-manually" />
     </View>
   );

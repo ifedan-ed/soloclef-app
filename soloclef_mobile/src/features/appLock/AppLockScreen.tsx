@@ -7,6 +7,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import { useEffect, useState } from "react";
 import { Platform, ScrollView } from "react-native";
 
+import { APP_NAME } from "../../lib/appName/appName";
 import { usePref } from "../../lib/storage/usePref";
 import { Header } from "../../ui/Header";
 import { Screen } from "../../ui/Screen";
@@ -74,7 +75,7 @@ export function AppLockScreen() {
       <ScrollView contentContainerStyle={[st.body, column]}>
         <SwitchRow
           label={`Require ${can?.name ?? "Face ID"}`}
-          detail={can?.available === false ? can.reason : "Soloclef asks before it shows anything, after a restart and after being away."}
+          detail={can?.available === false ? can.reason : `${APP_NAME} asks before it shows anything, after a restart and after being away.`}
           value={enabled ?? false}
           onChange={(v) => void toggle(v)}
           disabled={can === null || (!can.available && !enabled)}
@@ -93,7 +94,7 @@ export function AppLockScreen() {
         <Text variant="caption" tone="muted">
           How long the app may be in the background before it asks again. A restart always asks.
         </Text>
-        <SwitchRow label="Hide in the app switcher" detail="The app switcher shows Soloclef's logo instead of your notebooks while the lock is on." value={blur ?? true} onChange={setBlur} disabled={!enabled} testID="app-lock-blur" />
+        <SwitchRow label="Hide in the app switcher" detail={`The app switcher shows ${APP_NAME}'s logo instead of your notebooks while the lock is on.`} value={blur ?? true} onChange={setBlur} disabled={!enabled} testID="app-lock-blur" />
         <Text variant="caption" tone="muted">
           Off by default. The lock is this phone&apos;s: it doesn&apos;t sign you out, and your other phones keep their own setting.
         </Text>

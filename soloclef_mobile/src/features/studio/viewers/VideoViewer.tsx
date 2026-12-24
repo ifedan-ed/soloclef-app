@@ -6,6 +6,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
+import { APP_NAME } from "../../../lib/appName/appName";
 import { keptFileUri } from "../../../lib/files/kept";
 import { WORDS } from "../../../lib/studio/labels";
 import type { ArtifactFile, ArtifactManifest } from "../../../lib/studio/manifest";
@@ -69,7 +70,7 @@ function Player({ uri, title }: { uri: string; title: string }) {
   // As wide as the page gives it (a column on an iPad), 16:9.
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width);
-  const player = useVideoPlayer({ uri, metadata: { title, artist: "Soloclef" } }, (p) => {
+  const player = useVideoPlayer({ uri, metadata: { title, artist: APP_NAME } }, (p) => {
     p.staysActiveInBackground = true;
   });
   useEffect(() => {

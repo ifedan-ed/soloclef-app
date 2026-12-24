@@ -8,6 +8,7 @@
 import { ScrollView, View } from "react-native";
 
 import { errorMessage } from "../../lib/api/errors";
+import { YOUR_SERVER } from "../../lib/appName/appName";
 import { formatDate, formatDateTime } from "../../lib/format/dates";
 import { useLocale } from "../../lib/i18n/locale";
 import { Badge } from "../../ui/Card";
@@ -66,7 +67,7 @@ export function ApiAccessScreen() {
           </View>
         ) : null}
         <Text variant="small" tone="muted">
-          API keys let extensions, coding agents and other apps connect to Soloclef as you. Expired keys stay listed until you delete them.
+          API keys let extensions, coding agents and other apps connect to {YOUR_SERVER} as you. Expired keys stay listed until you delete them.
         </Text>
         <View style={st.sectionHead}>
           <Text variant="subheading" accessibilityRole="header">

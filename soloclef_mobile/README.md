@@ -5,8 +5,11 @@ them with citations, and a Studio that makes audio overviews, reports, mind
 maps, flashcards and more. It also has your notes, automations and an inbox.
 
 - iPhone: [App Store](https://apps.apple.com/app/id6821393434)
-- Android: the app is built from this code too, but is not on Google Play
-  yet.
+- Android: the app is called Quillcite. It is built from this code too, but
+  is not on Google Play yet.
+
+The two are the same app under two names, and both sign in to a Soloclef
+server.
 
 It is an Expo (SDK 57) and React Native project in TypeScript.
 

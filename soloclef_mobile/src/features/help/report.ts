@@ -5,6 +5,7 @@
 // only when it is one of the app's own fixed words), and the last error's id or class,
 // never its message: nothing the person typed or read travels unless they
 // write it themselves.
+import { APP_NAME, REPORT_NAME } from "../../lib/appName/appName";
 import type { LastError } from "../../lib/errors/lastError";
 import { REASON_BACKGROUND, REASON_ENDED, REASON_NO_CONNECTION, REASON_NOT_STREAM, REASON_REFUSED, REASON_SIGNED_OUT, REASON_SILENT } from "../../lib/live/eventStream";
 import type { LiveConnection } from "../../lib/live/types";
@@ -62,7 +63,7 @@ export function liveLine(live: LiveFact): string {
   return `Live data: polling (stream ${live.status}${said})`;
 }
 
-export function reportSubject(brand = "Soloclef Notes"): string {
+export function reportSubject(brand = REPORT_NAME): string {
   return `${brand}: problem report from the app`;
 }
 
@@ -76,7 +77,7 @@ export function reportFacts(f: ReportFacts): string[] {
         ? `unreadable answer from ${f.lastError.route} (${f.lastError.where}), at ${new Date(f.lastError.at).toISOString()}`
         : `${f.lastError.name} on ${f.lastError.route}, at ${new Date(f.lastError.at).toISOString()}`;
   return [
-    `App: Soloclef ${f.version}${f.updateId ? ` (update ${f.updateId})` : " (no update applied)"}`,
+    `App: ${APP_NAME} ${f.version}${f.updateId ? ` (update ${f.updateId})` : " (no update applied)"}`,
     `Device: ${f.device}, ${f.os}`,
     `Language: ${f.locale}`,
     ...(f.live ? [liveLine(f.live)] : []),

@@ -5,6 +5,7 @@
 // Disconnect. Each saves at once through the connector's update route.
 import { View } from "react-native";
 
+import { APP_NAME } from "../../../lib/appName/appName";
 import { Button } from "../../../ui/Button";
 import { Notice } from "../../../ui/Notice";
 import { Section } from "../../../ui/Section";
@@ -82,7 +83,7 @@ export function IndexingSettings({ connector, vision, quickIndexDisabledReason }
       <View style={st.row}>
         <Button small kind="secondary" icon="refresh" label="Quick Index" busy={index.busy} disabled={periodicDisabled || connector.config?.auth_expired === true} onPress={() => void index.run()} testID="connector-quick-index" />
         <Text variant="caption" tone="muted" style={st.grow}>
-          You can keep using Soloclef while it syncs; the Inbox says when it is done.
+          You can keep using {APP_NAME} while it syncs; the Inbox says when it is done.
         </Text>
       </View>
     </Section>
