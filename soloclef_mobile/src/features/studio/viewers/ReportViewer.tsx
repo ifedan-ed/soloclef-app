@@ -26,6 +26,7 @@ import { feel } from "../../../ui/haptics";
 import { Icon } from "../../../ui/Icon";
 import { IconButton } from "../../../ui/IconButton";
 import { Markdown } from "../../../ui/markdown/Markdown";
+import { ReadingScroll } from "../../../ui/ReadingScroll";
 import { Text } from "../../../ui/Text";
 import { makeStyles, useTheme } from "../../../ui/theme/ThemeProvider";
 import { gutter, radius, space } from "../../../ui/theme/tokens";
@@ -130,7 +131,7 @@ export function ReportViewer({ scope, notebookId, output, manifest, onExplain, s
   return (
     <View style={st.fill} testID="viewer-report">
       {bar}
-      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={st.body} testID="report-scroll">
+      <ReadingScroll ref={scroller} onScroll={onScroll} contentContainerStyle={st.body} testID="report-scroll">
         {/* The report's own title, unless the page's heading already says it. */}
         {outline.title && outline.title.trim().toLocaleLowerCase() !== output.title.trim().toLocaleLowerCase() ? (
           <Text variant="title" accessibilityRole="header" testID="report-title">
@@ -151,7 +152,7 @@ export function ReportViewer({ scope, notebookId, output, manifest, onExplain, s
             {"Recommended outputs aren't available right now."}
           </Text>
         ) : null}
-      </ScrollView>
+      </ReadingScroll>
     </View>
   );
 }

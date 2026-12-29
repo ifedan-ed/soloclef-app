@@ -1,0 +1,14 @@
+# PlaceTests drives the installed app by its bundle id; it builds no app of its own (XcodeGen).
+name: Place
+options: { deploymentTarget: { iOS: "17.0" } }
+settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGN_IDENTITY: "-" }
+targets:
+  PlaceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PlaceTests]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: example.place.tests }
+schemes:
+  PlaceTests:
+    build: { targets: { PlaceTests: [test] } }
+    test: { targets: [PlaceTests] }

@@ -21,6 +21,7 @@ import { Icon } from "../../../ui/Icon";
 import { IconButton } from "../../../ui/IconButton";
 import { useReadingWidth } from "../../../ui/layout";
 import { Markdown } from "../../../ui/markdown/Markdown";
+import { ReadingScroll } from "../../../ui/ReadingScroll";
 import { MONO } from "../../../ui/markdown/styles";
 import { ProgressBar } from "../../../ui/ProgressBar";
 import { Screen } from "../../../ui/Screen";
@@ -166,14 +167,14 @@ export function DocumentScreen({ notebookId, documentId, title: givenTitle }: { 
           <Problem message={content.error.message} onRetry={() => void content.refetch()} testID="document-content-error" />
         </View>
       ) : shown === "reading" ? (
-        <ScrollView contentContainerStyle={[st.body, reading]}>
+        <ReadingScroll contentContainerStyle={[st.body, reading]} testID="document-reading-scroll">
           {content.data?.viewer_mode === "monaco" ? (
             <Text variant="caption" tone="muted" testID="document-too-big">
               This document is too long to draw as a page; here is its source.
             </Text>
           ) : null}
           {content.data?.viewer_mode === "monaco" ? <SourceText text={content.data.source_markdown} /> : <Markdown text={content.data?.source_markdown ?? ""} testID="document-reading" />}
-        </ScrollView>
+        </ReadingScroll>
       ) : (
         <ScrollView contentContainerStyle={[st.body, reading]}>
           <SourceText text={content.data?.source_markdown ?? ""} />

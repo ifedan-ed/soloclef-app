@@ -15,6 +15,9 @@
 //   as the view less the turn so far, shrinking as the answer grows.
 // - As the keyboard comes up and the list gets shorter, it scrolls by as
 //   much, so what sat just above the question box stays in sight.
+// - A new width (a folding phone opened or closed) breaks the lines
+//   elsewhere: the message at the top stays there, at the same share of its
+//   height, until the list is touched.
 // - On a phone a drag of the conversation puts the keyboard away
 //   (DRAG_DISMISS, "on-drag": the keyboard goes as the drag starts, never
 //   following the finger, so the box comes straight down with it).
@@ -69,6 +72,8 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
   const opening = useRef(true);
   const [room, setRoom] = useState(0);
   const [jump, setJump] = useState(false);
+  /** The message at the top of the view and the share of it above the edge; `settling` once the width has changed. */
+  const reading = useRef<{ width: number; index: number; share: number; settling: boolean }>({ width: 0, index: -1, share: 0, settling: false });
   const resize = useRef<{ height: number; offset: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const cancelResize = useCallback(() => {
     if (resize.current) clearTimeout(resize.current.timer);
@@ -153,6 +158,7 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
     if (newQuestion) tookOver.current = false;
     cancelResize();
     opening.current = false;
+    reading.current.settling = false;
     pinWanted.current = messages.findIndex((m) => m.id === firstId);
     const timer = setTimeout(pin, 50);
     return () => clearTimeout(timer);
@@ -165,13 +171,38 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
   }, []);
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    at.current.offset = e.nativeEvent.contentOffset.y;
-    at.current.content = e.nativeEvent.contentSize.height;
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    at.current.offset = contentOffset.y;
+    at.current.content = contentSize.height;
+    const r = reading.current;
+    // At another width it is the list being laid out again, not a move of the reader's.
+    if (!r.settling && Math.abs(layoutMeasurement.width - r.width) < 1) {
+      r.index = list.current?.getFirstVisibleIndex() ?? -1;
+      const row = r.index >= 0 ? list.current?.getLayout(r.index) : undefined;
+      r.share = row?.height ? (contentOffset.y - row.y) / row.height : 0;
+    }
     update(room);
   }, [update, room]);
 
+  const stayAtReading = useCallback(() => {
+    const r = reading.current;
+    const row = r.settling && r.index >= 0 ? list.current?.getLayout(r.index) : undefined;
+    if (!row) return;
+    at.current.offset = Math.max(0, row.y + r.share * row.height);
+    list.current?.scrollToOffset({ offset: at.current.offset, animated: false });
+  }, []);
+
   const onLayout = useCallback((e: LayoutChangeEvent) => {
-    const height = e.nativeEvent.layout.height;
+    const { width, height } = e.nativeEvent.layout;
+    if (Math.abs(width - reading.current.width) >= 1) {
+      reading.current.settling = reading.current.width > 0 && !opening.current;
+      reading.current.width = width;
+      // The keyboard's compensation below is for lines that stay where they are.
+      cancelResize();
+      at.current.viewport = height;
+      fitRoom();
+      return;
+    }
     // The keyboard may change the viewport in several steps before a scroll
     // arrives. Keep the start of that movement, including for a partial undo.
     const previous = resize.current?.height ?? at.current.viewport;
@@ -202,14 +233,16 @@ export function MessageList<M extends ListItem = ListMessage>({ ref, messages, r
       at.current.offset = Math.max(0, h - at.current.viewport);
     }
     fitRoom();
+    stayAtReading();
     pin();
     // An answer growing under a pinned question moves the end away with no scroll at all: Jump to latest
     // must show from the content's own growth, not only from the next scroll event.
     update(room);
-  }, [fitRoom, pin, update, room]);
+  }, [fitRoom, pin, stayAtReading, update, room]);
   const takeOver = useCallback(() => {
     cancelResize();
     opening.current = false;
+    reading.current.settling = false;
     tookOver.current = true;
   }, [cancelResize]);
 

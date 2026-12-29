@@ -5,7 +5,7 @@
 // back (?mode=json opens on it). A failed Create lands on the first step
 // with an error. Every automation is the account's own, so the form is
 // always the owner's to fill.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { Button } from "../../../ui/Button";
@@ -71,10 +71,17 @@ function Builder({ purpose, initialMode, title }: { purpose: BuilderPurpose; ini
   const at = stepIndex(step);
   const last = at === STEPS.length - 1;
 
-  // A new step starts at the top.
+  // A new step starts at the top. When every step comes into one column (a folding phone opened), the page goes to
+  // the step that was open as soon as its new place is known (the section's onLayout below).
+  const goTo = useRef<StepId | null>(null);
+  useLayoutEffect(() => {
+    goTo.current = wide ? step : null;
+    // Only the layout's change moves the page there, not a step touched in the wide one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wide]);
   useEffect(() => {
-    scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [step]);
+    if (!wide) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [step, wide]);
 
   const go = (id: StepId) => {
     feel("choice");
@@ -104,16 +111,11 @@ function Builder({ purpose, initialMode, title }: { purpose: BuilderPurpose; ini
     />
   );
 
-  const section = (id: StepId, children: React.ReactNode) => (
-    <View key={id} style={st.section} testID={`builder-step-${id}`}>
-      {wide || b.mode === "json" ? (
-        <Text variant="subheading" accessibilityRole="header">
-          {STEPS[stepIndex(id)].title}
-        </Text>
-      ) : null}
-      {children}
-    </View>
-  );
+  const placed = (id: StepId, y: number) => {
+    if (!wide || goTo.current !== id) return;
+    goTo.current = null;
+    scroll.current?.scrollTo({ y, animated: false });
+  };
   const sections: Record<StepId, React.ReactNode> = {
     basics: <BasicsStep form={b.form} errors={b.errors} patch={b.patchForm} />,
     tasks: <TasksStep form={b.form} errors={b.errors} notebooks={notebooks.data} patch={b.patchForm} />,
@@ -122,6 +124,13 @@ function Builder({ purpose, initialMode, title }: { purpose: BuilderPurpose; ini
     settings: <SettingsStep form={b.form} patch={b.patchForm} />,
     summary: <SummaryStep form={b.form} chatModel={b.chatModel} />,
   };
+
+  const section = (id: StepId) => (
+    // The step last touched among them all is the one a phone closed again shows.
+    <Section key={id} id={id} titled={wide} onPlaced={placed} onTouchStart={wide ? () => setStep(id) : undefined}>
+      {sections[id]}
+    </Section>
+  );
 
   const footer = (
     <View style={st.footer}>
@@ -176,35 +185,44 @@ function Builder({ purpose, initialMode, title }: { purpose: BuilderPurpose; ini
           <View style={st.column}>
             <JsonMode text={b.jsonText} issues={b.jsonIssues} notice={b.jsonNotice} onChange={b.setJsonText} onFormat={b.formatJson} />
           </View>
-        ) : wide ? (
-          <View style={st.wideColumns}>
-            <View style={st.wideMain}>{STEPS.filter((s) => s.id !== "summary").map((s) => section(s.id, sections[s.id]))}</View>
-            <View style={st.wideSide}>
-              {section("summary", sections.summary)}
-              {b.rootError ? (
+        ) : (
+          // The same views in both layouts, so a step keeps what is typed in it when the width changes.
+          <View style={wide && st.wideColumns}>
+            <View key="steps" style={wide && st.wideMain}>
+              {STEPS.filter((s) => s.id !== "summary" && (wide || s.id === step)).map((s) => section(s.id))}
+            </View>
+            <View key="side" style={wide ? st.wideSide : st.column}>
+              {wide || last ? section("summary") : null}
+              {!wide && last && errorSteps.length ? (
+                <Notice kind="error" testID="builder-errors-notice">
+                  {`Fix ${errorSteps.map((id) => STEPS[stepIndex(id)].title).join(", ")} before creating.`}
+                </Notice>
+              ) : null}
+              {(wide || last) && b.rootError ? (
                 <Notice kind="error" testID="builder-root-error">
                   {b.rootError}
                 </Notice>
               ) : null}
             </View>
           </View>
-        ) : (
-          <View style={st.column}>
-            {section(step, sections[step])}
-            {last && errorSteps.length ? (
-              <Notice kind="error" testID="builder-errors-notice">
-                {`Fix ${errorSteps.map((id) => STEPS[stepIndex(id)].title).join(", ")} before creating.`}
-              </Notice>
-            ) : null}
-            {last && b.rootError ? (
-              <Notice kind="error" testID="builder-root-error">
-                {b.rootError}
-              </Notice>
-            ) : null}
-          </View>
         )}
       </KeyboardScroll>
     </Screen>
+  );
+}
+
+/** One step's fields; with every step in one column, under its title. */
+function Section({ id, titled, onPlaced, onTouchStart, children }: { id: StepId; titled: boolean; onPlaced: (id: StepId, y: number) => void; onTouchStart?: () => void; children: React.ReactNode }) {
+  const st = useStyles();
+  return (
+    <View style={st.section} onLayout={(e) => onPlaced(id, e.nativeEvent.layout.y)} onTouchStart={onTouchStart} testID={`builder-step-${id}`}>
+      {titled ? (
+        <Text key="title" variant="subheading" accessibilityRole="header">
+          {STEPS[stepIndex(id)].title}
+        </Text>
+      ) : null}
+      <View key="fields" style={st.column}>{children}</View>
+    </View>
   );
 }
 

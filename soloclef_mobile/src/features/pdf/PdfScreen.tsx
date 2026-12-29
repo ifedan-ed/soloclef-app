@@ -9,7 +9,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, ScrollView, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 
 import { PdfView, PdfViewModule, type PageHighlight } from "../../../modules/pdf-view";
 import { api } from "../../lib/api/instance";
@@ -130,9 +130,9 @@ export function PdfScreen({ notebookId, documentId, page, highlight, title }: Pd
   );
 }
 
-/** A picture original: the column's width, pinch to zoom on an iPhone. */
+/** A picture original: the page's width inside the safe area, pinch to zoom on an iPhone. */
 function OriginalImage({ path, alt }: { path: string; alt: string }) {
-  const { width } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
   const [headers, setHeaders] = useState<Record<string, string> | null>(null);
   const [aspect, setAspect] = useState(1);
   useEffect(() => {
@@ -143,8 +143,8 @@ function OriginalImage({ path, alt }: { path: string; alt: string }) {
     };
   }, []);
   return (
-    <ScrollView maximumZoomScale={4} minimumZoomScale={1} centerContent contentContainerStyle={{ alignItems: "center", padding: space[2] }} testID="pdf-image">
-      {headers ? <Image source={{ uri: api.url(path), headers }} style={{ width: width - space[4], aspectRatio: aspect }} contentFit="contain" accessibilityLabel={alt} onLoad={(e) => e.source.width && e.source.height && setAspect(e.source.width / e.source.height)} /> : null}
+    <ScrollView maximumZoomScale={4} minimumZoomScale={1} centerContent contentContainerStyle={{ alignItems: "center", padding: space[2] }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="pdf-image">
+      {headers && width ? <Image source={{ uri: api.url(path), headers }} style={{ width: width - space[4], aspectRatio: aspect }} contentFit="contain" accessibilityLabel={alt} onLoad={(e) => e.source.width && e.source.height && setAspect(e.source.width / e.source.height)} /> : null}
     </ScrollView>
   );
 }

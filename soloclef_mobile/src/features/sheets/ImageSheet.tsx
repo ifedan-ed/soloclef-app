@@ -6,17 +6,18 @@
 // picture from the web without one (shareUrl), handed to the share sheet
 // once this sheet has gone (Save Image, AirDrop, another app).
 import { Image } from "expo-image";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { Button } from "../../ui/Button";
-import { PanZoom, type PanZoomHandle } from "../../ui/PanZoom";
+import { PanZoom } from "../../ui/PanZoom";
 import { sheets } from "../../ui/sheets/sheetQueue";
 import type { SheetContentProps } from "../../ui/sheets/SheetHost";
 import { SheetHeader } from "../../ui/sheets/Sheet";
 import { makeStyles } from "../../ui/theme/ThemeProvider";
 import { gutter, space } from "../../ui/theme/tokens";
 import { useToast } from "../../ui/Toast";
+import { usePictureFit } from "../../ui/usePictureFit";
 
 export type ImageProps = {
   uri: string;
@@ -39,16 +40,7 @@ export function ImageSheet({ props, close }: SheetContentProps<ImageProps>) {
   const st = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const zoom = useRef<PanZoomHandle>(null);
-  const fit = size && viewport.width ? Math.min(viewport.width / size.width, viewport.height / size.height) : 1;
-  const fitted = size && viewport.width ? { x: (viewport.width - size.width * fit) / 2, y: (viewport.height - size.height * fit) / 2, k: fit } : { x: 0, y: 0, k: 1 };
-  useEffect(() => {
-    if (size && viewport.width) zoom.current?.setView(fitted, false);
-    // Only a new picture or a new viewport refits it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, viewport.width, viewport.height]);
+  const { size, setSize, viewport, fitted, zoom, onLayout, onViewChange } = usePictureFit();
 
   const shareable = !!props.downloadPath || (!!props.shareUrl && /^https?:\/\//i.test(props.shareUrl));
   const share = () => {
@@ -68,7 +60,7 @@ export function ImageSheet({ props, close }: SheetContentProps<ImageProps>) {
     <View style={st.tall}>
       <SheetHeader title={props.alt.slice(0, 60) || "Picture"} onClose={() => close()} testID="image" />
       <View style={st.canvas}>
-        <PanZoom ref={zoom} initial={fitted} onLayout={(e) => setViewport({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="image-zoom">
+        <PanZoom ref={zoom} initial={fitted} onLayout={onLayout} onViewChange={onViewChange} testID="image-zoom">
           <Image
             source={{ uri: props.uri, headers: props.headers }}
             style={size ? { width: size.width, height: size.height } : { width: viewport.width || 1, height: viewport.height || 1 }}

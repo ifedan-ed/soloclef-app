@@ -14,7 +14,7 @@
 // the notebook the answer came from (or the one the note is filed in).
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Keyboard, ScrollView, TextInput, View } from "react-native";
+import { Keyboard, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CONFLICT } from "../../../lib/outbox/outbox";
@@ -28,6 +28,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { useColumn } from "../../../ui/layout/useWide";
 import { KeyboardRoom } from "../../../ui/KeyboardRoom";
 import { Markdown } from "../../../ui/markdown/Markdown";
+import { ReadingScroll } from "../../../ui/ReadingScroll";
 import { Screen } from "../../../ui/Screen";
 import { Segmented } from "../../../ui/Segmented";
 import { Text } from "../../../ui/Text";
@@ -166,9 +167,9 @@ export function NoteEditorScreen({ id }: { id: string | undefined }) {
                 />
               </>
             ) : (
-              <ScrollView contentContainerStyle={st.preview} testID="note-preview">
+              <ReadingScroll contentContainerStyle={st.preview} testID="note-preview">
                 {note.content.trim() ? <Markdown text={note.content} showHtml onCitation={onCitation} testID="note-markdown" /> : <Text tone="muted">Nothing to preview yet.</Text>}
-              </ScrollView>
+              </ReadingScroll>
             )}
           </View>
         </KeyboardRoom>

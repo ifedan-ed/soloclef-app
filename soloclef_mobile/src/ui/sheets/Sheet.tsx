@@ -10,7 +10,8 @@
 // that edge is under the keyboard, so the room's offset lets the edge's part
 // go down behind it (a negative offset, as PedsHub Tools' Sheet) and a field
 // still sits PANEL_BOTTOM above the keyboard. Both numbers are the same
-// inset, read once here.
+// inset, read once here. Its contents keep clear of the sides too: a closed
+// iPhone Duo has its clock in a strip down the right.
 import type { ReactNode } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,12 +32,12 @@ export function Sheet({ open, onClose, onDismiss, tall, children, testID }: {
 }) {
   const st = useStyles();
   const { colors } = useTheme();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} onDismiss={onDismiss} statusBarTranslucent navigationBarTranslucent>
       <KeyboardRoom offset={-bottom}>
         <Pressable style={[st.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" testID="sheet-backdrop" />
-        <View style={[st.panel, tall && st.tall, { paddingBottom: PANEL_BOTTOM + bottom }]} testID={testID} accessibilityViewIsModal>
+        <View style={[st.panel, tall && st.tall, { paddingBottom: PANEL_BOTTOM + bottom, paddingLeft: left, paddingRight: right }]} testID={testID} accessibilityViewIsModal>
           <View style={st.grabber} />
           {children}
         </View>

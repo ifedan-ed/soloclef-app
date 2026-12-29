@@ -52,7 +52,9 @@ export default function TabsLayout() {
           // The browser build (tests and screenshots only) clips a one-line label to
           // its box, which the 49-pt bar leaves 10 px tall under its 28-pt icon; a
           // phone draws the label past it. 6 px more there.
-          tabBarStyle: [{ backgroundColor: colors.bg, borderTopColor: colors.border }, Platform.OS === "web" && { height: 55 + insets.bottom }],
+          // Each side its own: the bar takes the wider one off both, and a closed iPhone Duo
+          // (its clock in a strip down the right) had no room left for the names.
+          tabBarStyle: [{ backgroundColor: colors.bg, borderTopColor: colors.border, paddingLeft: insets.left, paddingRight: insets.right }, Platform.OS === "web" && { height: 55 + insets.bottom }],
           tabBarLabelStyle: { fontWeight: "600" },
           tabBarAllowFontScaling: true,
           sceneStyle: { backgroundColor: colors.bg },

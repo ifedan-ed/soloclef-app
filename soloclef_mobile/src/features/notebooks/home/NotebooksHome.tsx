@@ -7,8 +7,8 @@
 // on a cold start and is read again behind it; only a pull shows the spinner.
 import { useQuery } from "@tanstack/react-query";
 import { router, useIsFocused, useNavigation } from "expo-router";
-import { useCallback, useEffect } from "react";
-import { FlatList, RefreshControl, ScrollView, View } from "react-native";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { FlatList, RefreshControl, ScrollView, View, type ViewToken } from "react-native";
 
 import { calls } from "../../../lib/api/instance";
 import type { Notebook } from "../../../lib/api/models";
@@ -34,6 +34,9 @@ import { useCreateNotebook, useNotebookActions } from "../notebookActions";
 import { homeSections } from "./homeSections";
 import { useHomeView } from "./homeView";
 import { NotebookCard } from "./NotebookCard";
+
+/** How long the rows near the one gone back to get to be drawn before it is tried again, in ms. */
+const ROW_RETRY_MS = 50;
 
 const open = (n: Pick<Notebook, "id">) => router.push({ pathname: "/notebook/[id]", params: { id: String(n.id) } });
 
@@ -80,6 +83,28 @@ export function NotebooksHome() {
   const columns = useHomeColumns();
   const fillers = view.layout === "grid" ? gridFillers(notebooks.length, columns) : 0;
   const cells: (Notebook | null)[] = fillers ? [...notebooks, ...Array<null>(fillers).fill(null)] : notebooks;
+  // Another number of columns is another list to React Native, begun at its top (a folding phone opened or closed):
+  // it is taken back to the row of the notebook that was at the top, again as more rows are drawn, until it is touched.
+  const grid = useRef<FlatList<Notebook | null>>(null);
+  const atTop = useRef<number | null>(null);
+  const goTo = useRef<number | null>(null);
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<Notebook | null>[] }) => {
+    atTop.current = viewableItems.find((v) => v.item)?.item?.id ?? null;
+  }, []);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useLayoutEffect(() => {
+    goTo.current ??= atTop.current;
+    return () => clearTimeout(retry.current);
+  }, [columns]);
+  const stay = () => {
+    clearTimeout(retry.current);
+    goTo.current = null;
+  };
+  const backToRow = () => {
+    if (goTo.current === null || view.layout !== "grid") return;
+    const row = Math.floor(notebooks.findIndex((n) => n.id === goTo.current) / columns);
+    if (row > 0) grid.current?.scrollToIndex({ index: row, animated: false });
+  };
   const problem = error ?? list.error;
   const menu = (n: Notebook) => openSheet("notebook-card-menu", { notebookId: n.id });
 
@@ -100,7 +125,7 @@ export function NotebooksHome() {
       <View style={st.controls}>
         <Segmented
           value={view.tab}
-          onChange={view.setTab}
+          onChange={(tab) => { stay(); view.setTab(tab); }}
           label="Show notebooks"
           style={st.tabs}
           testID="home-tabs"
@@ -109,8 +134,8 @@ export function NotebooksHome() {
             { value: "recent", label: "Recent", testID: "home-tab-recent" },
           ]}
         />
-        <IconButton icon="grid" label="Grid view" selected={view.layout === "grid"} onPress={() => view.setLayout("grid")} testID="home-grid" />
-        <IconButton icon="list" label="List view" selected={view.layout === "list"} onPress={() => view.setLayout("list")} testID="home-list" />
+        <IconButton icon="grid" label="Grid view" selected={view.layout === "grid"} onPress={() => { stay(); view.setLayout("grid"); }} testID="home-grid" />
+        <IconButton icon="list" label="List view" selected={view.layout === "list"} onPress={() => { stay(); view.setLayout("list"); }} testID="home-list" />
       </View>
       {problem ? (
         <View style={st.problem} testID="home-error">
@@ -119,7 +144,17 @@ export function NotebooksHome() {
         </View>
       ) : null}
       <FlatList
-        key={`${view.layout}-${columns}`}
+        ref={grid}
+        key={view.layout === "grid" ? `grid-${columns}` : "list"}
+        onViewableItemsChanged={onViewable}
+        onContentSizeChange={backToRow}
+        // The row is not drawn yet: near it by the rows' average height, and exactly once it is.
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          grid.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+          retry.current = setTimeout(() => grid.current?.scrollToIndex({ index, animated: false }), ROW_RETRY_MS);
+        }}
+        onTouchStart={stay}
+        onScrollBeginDrag={stay}
         data={cells}
         numColumns={view.layout === "grid" ? columns : 1}
         keyExtractor={(n, i) => (n ? String(n.id) : `filler-${i}`)}

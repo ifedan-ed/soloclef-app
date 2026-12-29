@@ -8,7 +8,7 @@
 // view-shot) or SVG (the whole map). "Show as list" is the same map as a
 // nested list, for screen readers and small screens.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, type LayoutChangeEvent, Platform, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { fs } from "../../../lib/files/fs";
@@ -29,6 +29,7 @@ import { Text } from "../../../ui/Text";
 import { makeStyles, useTheme } from "../../../ui/theme/ThemeProvider";
 import { gutter, radius, space, TOUCH } from "../../../ui/theme/tokens";
 import { useToast } from "../../../ui/Toast";
+import { recentred } from "../../../ui/usePictureFit";
 
 type MapState = { expanded: Set<string>; layout: Layout };
 
@@ -61,6 +62,16 @@ export function MindMapViewer({ manifest, onExplain, canvasRef, onCapture }: { m
     setView(first);
     zoom.current?.setView(first, false);
   }, [tree, boxes, viewport]);
+
+  // Another width (a folding phone opened or closed): what was in the middle of the map stays there.
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setViewport({ width, height });
+    if (!viewport.width || (width === viewport.width && height === viewport.height)) return;
+    const next = recentred(view, viewport, { width, height });
+    setView(next);
+    zoom.current?.setView(next, false);
+  };
 
   if (!tree) {
     return (
@@ -144,7 +155,7 @@ export function MindMapViewer({ manifest, onExplain, canvasRef, onCapture }: { m
   return (
     <View style={st.fill} testID="viewer-mindmap">
       <View ref={canvasRef} collapsable={false} style={st.fill}>
-        <PanZoom ref={zoom} initial={view} onViewChange={setView} onLayout={(e) => setViewport({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} backgroundColor={palette.background} reducedMotion={reduceMotion} testID="mindmap-canvas">
+        <PanZoom ref={zoom} initial={view} onViewChange={setView} onLayout={onLayout} backgroundColor={palette.background} reducedMotion={reduceMotion} testID="mindmap-canvas">
           {state ? <Pills layout={state.layout} palette={palette} askable={!!onExplain} onLabel={onLabel} onChevron={onChevron} /> : null}
         </PanZoom>
       </View>

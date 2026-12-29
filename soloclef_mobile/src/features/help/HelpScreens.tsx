@@ -13,6 +13,7 @@ import { Button } from "../../ui/Button";
 import { Header } from "../../ui/Header";
 import { ListRow, ListSection } from "../../ui/ListRow";
 import { Markdown } from "../../ui/markdown/Markdown";
+import { ReadingScroll } from "../../ui/ReadingScroll";
 import { Screen } from "../../ui/Screen";
 import { sheets } from "../../ui/sheets/sheetQueue";
 import { Text } from "../../ui/Text";
@@ -73,14 +74,14 @@ export function HelpPageScreen({ slug }: { slug: string }) {
   return (
     <Screen edges={["top", "bottom", "left", "right"]} testID="screen-help-page">
       <Header title={page.title} />
-      <ScrollView contentContainerStyle={[st.body, column]}>
+      <ReadingScroll contentContainerStyle={[st.body, column]} testID="help-page-scroll">
         {page.description ? (
           <Text tone="muted" testID="help-page-description">
             {page.description}
           </Text>
         ) : null}
         <Markdown text={onServerSite(page.markdown, site)} onLink={onLink} testID="help-page-part-0" />
-      </ScrollView>
+      </ReadingScroll>
     </Screen>
   );
 }

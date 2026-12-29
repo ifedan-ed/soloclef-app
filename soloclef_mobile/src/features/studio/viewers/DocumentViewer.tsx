@@ -9,7 +9,7 @@
 // file's PDF preview, are drawn in the app's PDF view (PdfOutputViewer.tsx);
 // a workbook is a grid (TableViewer.tsx).
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { filesAvailable, fs } from "../../../lib/files/fs";
 import { downloadToCache } from "../../../lib/files/fileCache";
@@ -20,6 +20,7 @@ import { WORDS } from "../../../lib/studio/labels";
 import { type ArtifactFile, type ArtifactManifest, fileTypeLabel, previewFile } from "../../../lib/studio/manifest";
 import { Button } from "../../../ui/Button";
 import { Markdown } from "../../../ui/markdown/Markdown";
+import { ReadingScroll } from "../../../ui/ReadingScroll";
 import { Text } from "../../../ui/Text";
 import { makeStyles } from "../../../ui/theme/ThemeProvider";
 import { gutter, space } from "../../../ui/theme/tokens";
@@ -91,7 +92,7 @@ export function DocumentViewer({ manifest, file }: { manifest: ArtifactManifest;
   const st = useStyles();
   const text = manifest.markdown_representation.trim();
   return (
-    <ScrollView contentContainerStyle={st.body} testID="viewer-document">
+    <ReadingScroll contentContainerStyle={st.body} testID="viewer-document">
       <OpenFileButtons manifest={manifest} file={file} />
       {text ? (
         <Markdown text={text} testID="document-text" />
@@ -100,7 +101,7 @@ export function DocumentViewer({ manifest, file }: { manifest: ArtifactManifest;
           {file ? `This output is a ${fileTypeLabel(file) ?? "file"} with no text to show here: open it in another app.` : WORDS.open_failed}
         </Text>
       )}
-    </ScrollView>
+    </ReadingScroll>
   );
 }
 

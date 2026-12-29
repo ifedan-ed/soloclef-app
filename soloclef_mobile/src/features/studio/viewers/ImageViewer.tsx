@@ -4,7 +4,7 @@
 // share sheet (Save Image, AirDrop, another app). In the browser build the
 // picture is fetched with the session and shown as a data URL.
 import { Image } from "expo-image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 
 import { api } from "../../../lib/api/instance";
@@ -14,11 +14,12 @@ import { keptFileUri } from "../../../lib/files/kept";
 import { WORDS } from "../../../lib/studio/labels";
 import type { ArtifactFile, ArtifactManifest } from "../../../lib/studio/manifest";
 import { Button } from "../../../ui/Button";
-import { PanZoom, type PanZoomHandle } from "../../../ui/PanZoom";
+import { PanZoom } from "../../../ui/PanZoom";
 import { Text } from "../../../ui/Text";
 import { makeStyles } from "../../../ui/theme/ThemeProvider";
 import { gutter, space } from "../../../ui/theme/tokens";
 import { useDelayedFlag } from "../../../ui/useDelayedFlag";
+import { usePictureFit } from "../../../ui/usePictureFit";
 import { useStudioAccess } from "../studioAccess";
 
 export function cacheKeyFor(manifest: ArtifactManifest, file: ArtifactFile): string {
@@ -61,16 +62,7 @@ export function ImageViewer({ manifest, file, title, onShare }: { manifest: Arti
   const st = useStyles();
   const { uri, error, retry } = useLocalImage(manifest, file);
   const waiting = useDelayedFlag(!uri && !error);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const zoom = useRef<PanZoomHandle>(null);
-  const fit = size && viewport.width ? Math.min(viewport.width / size.width, viewport.height / size.height) : 1;
-  const fitted = size && viewport.width ? { x: (viewport.width - size.width * fit) / 2, y: (viewport.height - size.height * fit) / 2, k: fit } : { x: 0, y: 0, k: 1 };
-  useEffect(() => {
-    if (size && viewport.width) zoom.current?.setView(fitted, false);
-    // Only a new picture or a new viewport refits it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, viewport.width, viewport.height]);
+  const { size, setSize, viewport, fitted, zoom, onLayout, onViewChange } = usePictureFit();
 
   if (error) {
     return (
@@ -82,7 +74,7 @@ export function ImageViewer({ manifest, file, title, onShare }: { manifest: Arti
   }
   return (
     <View style={st.fill} testID="viewer-image">
-      <PanZoom ref={zoom} initial={fitted} onLayout={(e) => setViewport({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="image-canvas">
+      <PanZoom ref={zoom} initial={fitted} onLayout={onLayout} onViewChange={onViewChange} testID="image-canvas">
         {uri ? (
           <Image
             source={{ uri }}

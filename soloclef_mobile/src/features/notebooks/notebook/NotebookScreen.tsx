@@ -28,7 +28,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { errorMessage } from "../../../lib/api/errors";
 import { isRunning } from "../../../lib/chat/engine";
@@ -79,6 +79,8 @@ export function NotebookScreen({ notebookId, askedPane, focus }: { notebookId: n
   // A link from Search lands on the pane its source or note lives in (the web's mobileTab).
   const [pane, setPane] = useState<Pane | null>(() => (focus?.kind === "source" ? "sources" : focus?.kind === "note" ? "studio" : null));
   const shown: Pane = pane ?? firstPane(notebook.data, askedPane);
+  // The pane beside docked sources.
+  const beside = shown === "studio" ? "studio" : "chat";
   // The chat opens with the notebook, so a turn running on it shows in the strip on every pane.
   const chat = useNotebookChat(scope, { create: shown === "chat" || layout !== "stack" });
   // A turn started elsewhere shows here too: the change stream's notice, or turn-status every 4 s while it is not connected (useTurnHints.ts).
@@ -171,59 +173,57 @@ export function NotebookScreen({ notebookId, askedPane, focus }: { notebookId: n
             <WorkingStrip notebookId={notebookId} onShow={setPane} />
             {/* The audio overview playing now, if one is: it outlives its page (features/studio/MiniPlayer.tsx). */}
             <MiniPlayer />
-            {layout === "columns" ? (
-              <View style={st.columns} testID="notebook-columns">
-                <Column title="Sources" testID="column-sources" style={st.sideColumn}>
+            {/* One tree for every layout: a pane on show before and after a change of width (a folding phone opened or
+                closed) is the same pane, with its scroll place, what is typed in it and the keyboard. */}
+            {layout === "stack" ? (
+              <Segmented
+                value={shown}
+                onChange={setPane}
+                label="Notebook panes"
+                style={st.switch}
+                testID="notebook-panes"
+                options={[
+                  { value: "sources", label: "Sources", testID: "pane-tab-sources" },
+                  { value: "chat", label: "Chat", testID: "pane-tab-chat" },
+                  { value: "studio", label: "Studio", testID: "pane-tab-studio" },
+                ]}
+              />
+            ) : null}
+            <View style={layout === "stack" ? st.pane : st.columns} testID={layout === "stack" ? undefined : `notebook-${layout}`}>
+              {layout !== "stack" || shown === "sources" ? (
+                <Column key="sources" title={layout === "stack" ? undefined : "Sources"} testID="column-sources" style={layout === "columns" ? st.sideColumn : layout === "docked" ? st.dockedSources : st.plainColumn}>
                   {sourcesPane}
                 </Column>
-                <Column title="Chat" testID="column-chat" style={st.chatColumn}>
-                  {chatPane}
-                </Column>
-                <Column title="Studio" testID="column-studio" style={[st.sideColumn, st.lastColumn]}>
-                  {studioPane}
-                </Column>
-              </View>
-            ) : layout === "docked" ? (
-              <View style={st.columns} testID="notebook-docked">
-                <Column title="Sources" testID="column-sources" style={st.dockedSources}>
-                  {sourcesPane}
-                </Column>
-                <View style={st.pane}>
-                  <Segmented
-                    value={shown === "sources" ? "chat" : shown}
-                    onChange={setPane}
-                    label="Notebook panes"
-                    style={st.switch}
-                    testID="notebook-panes"
-                    options={[
-                      { value: "chat", label: "Chat", testID: "pane-tab-chat" },
-                      { value: "studio", label: "Studio", testID: "pane-tab-studio" },
-                    ]}
-                  />
-                  <View style={st.pane}>{shown === "studio" ? studioPane : chatPane}</View>
+              ) : null}
+              {layout !== "stack" || shown !== "sources" ? (
+                // Beside the sources, the pane last touched is the one a phone closed again shows.
+                <View key="main" style={layout === "columns" ? st.mainColumns : st.pane}>
+                  {layout === "docked" ? (
+                    <Segmented
+                      value={beside}
+                      onChange={setPane}
+                      label="Notebook panes"
+                      style={st.switch}
+                      testID="notebook-panes"
+                      options={[
+                        { value: "chat", label: "Chat", testID: "pane-tab-chat" },
+                        { value: "studio", label: "Studio", testID: "pane-tab-studio" },
+                      ]}
+                    />
+                  ) : null}
+                  {layout === "columns" || beside === "chat" ? (
+                    <Column key="chat" title={layout === "columns" ? "Chat" : undefined} testID="column-chat" style={layout === "columns" ? st.chatColumn : st.plainColumn} onTouchStart={() => setPane("chat")}>
+                      {chatPane}
+                    </Column>
+                  ) : null}
+                  {layout === "columns" || beside === "studio" ? (
+                    <Column key="studio" title={layout === "columns" ? "Studio" : undefined} testID="column-studio" style={layout === "columns" ? [st.sideColumn, st.lastColumn] : st.plainColumn} onTouchStart={() => setPane("studio")}>
+                      {studioPane}
+                    </Column>
+                  ) : null}
                 </View>
-              </View>
-            ) : (
-              <>
-                <Segmented
-                  value={shown}
-                  onChange={setPane}
-                  label="Notebook panes"
-                  style={st.switch}
-                  testID="notebook-panes"
-                  options={[
-                    { value: "sources", label: "Sources", testID: "pane-tab-sources" },
-                    { value: "chat", label: "Chat", testID: "pane-tab-chat" },
-                    { value: "studio", label: "Studio", testID: "pane-tab-studio" },
-                  ]}
-                />
-                <View style={st.pane}>
-                  {shown === "sources" ? sourcesPane : null}
-                  {shown === "chat" ? chatPane : null}
-                  {shown === "studio" ? studioPane : null}
-                </View>
-              </>
-            )}
+              ) : null}
+            </View>
           </>
         )}
       </KeyboardRoom>
@@ -231,15 +231,19 @@ export function NotebookScreen({ notebookId, askedPane, focus }: { notebookId: n
   );
 }
 
-/** A pane standing in its own column on a wide screen, named for screen readers. */
-function Column({ title, testID, style, children }: { title: string; testID: string; style: object; children: React.ReactNode }) {
+/** A pane; standing in a column of its own on a wide screen, it is named for screen readers. */
+function Column({ title, testID, style, onTouchStart, children }: { title?: string; testID: string; style: StyleProp<ViewStyle>; onTouchStart?: () => void; children: React.ReactNode }) {
   const st = useStyles();
   return (
-    <View style={[st.column, style]} testID={testID}>
-      <Text variant="caption" tone="muted" accessibilityRole="header" style={st.columnTitle}>
-        {title.toUpperCase()}
-      </Text>
-      <View style={st.pane}>{children}</View>
+    <View style={[st.column, style]} testID={testID} onTouchStart={onTouchStart}>
+      {title ? (
+        <Text key="title" variant="caption" tone="muted" accessibilityRole="header" style={st.columnTitle}>
+          {title.toUpperCase()}
+        </Text>
+      ) : null}
+      <View key="pane" style={st.pane}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -281,6 +285,9 @@ const useStyles = makeStyles((c) => ({
   columnTitle: { paddingHorizontal: space[4], paddingTop: space[2], letterSpacing: 0.5 },
   sideColumn: { flex: 3, minWidth: 0 },
   chatColumn: { flex: 5, minWidth: 0 },
+  // Chat and Studio side by side: the 5 and 3 of the row's 3, 5 and 3.
+  mainColumns: { flex: 8, flexDirection: "row", minWidth: 0 },
+  plainColumn: { flex: 1, borderRightWidth: 0 },
   lastColumn: { borderRightWidth: 0 },
   dockedSources: { width: DOCKED_SOURCES_PT },
   trouble: { padding: space[4], gap: space[3] },
